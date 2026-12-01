@@ -48,23 +48,23 @@
     "eslint": ">= 8"
   },
   "devDependencies": {
-    "@babel/eslint-parser": "^8.0.7",
+    "@babel/eslint-parser": "^8.1.2",
     "@babel/plugin-proposal-decorators": "^8.0.2",
     "@eslint/js": "^10.0.1",
     "@types/chai": "^5.2.3",
     "@types/eslint": "^8.4.6",
-    "@types/estree": "^1.0.10",
+    "@types/estree": "^1.0.11",
     "@types/mocha": "^10.0.10",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "c8": "^12.0.0",
     "chai": "^6.3.0",
-    "eslint": "^10.13.0",
+    "eslint": "^10.16.0",
     "eslint-plugin-eslint-plugin": "^7.6.2",
     "espree": "^11.2.0",
     "mocha": "^12.0.3",
     "premove": "^4.0.0",
-    "prettier": "^3.9.10",
+    "prettier": "^3.10.1",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "typescript-eslint": "^8.72.1"
+    "typescript-eslint": "^8.74.0"
   }
 }
