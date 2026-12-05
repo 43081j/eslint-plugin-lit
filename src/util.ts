@@ -171,10 +171,7 @@ export function extractPropertyEntry(
   let propertyType: string | undefined = undefined;
 
   for (const prop of value.properties) {
-    if (
-      prop.type === 'Property' &&
-      prop.key.type === 'Identifier'
-    ) {
+    if (prop.type === 'Property' && prop.key.type === 'Identifier') {
       if (prop.value.type === 'Literal') {
         if (prop.key.name === 'state' && prop.value.value === true) {
           state = true;
@@ -294,8 +291,8 @@ export function getPropertyMap(
       }
     }
 
-    const isProperty = member.type === 'PropertyDefinition' ||
-      isAccessorProperty(member);
+    const isProperty =
+      member.type === 'PropertyDefinition' || isAccessorProperty(member);
     if (member.type === 'MethodDefinition' || isProperty) {
       const babelProp = member as BabelProperty;
       const key = member.key;
@@ -309,13 +306,7 @@ export function getPropertyMap(
             propertyDecorators.includes(decorator.expression.callee.name)
           ) {
             const defaultValueResolver = isProperty
-              ? () => {
-                if (member.value === undefined) {
-                  return null;
-                }
-
-                return member.value;
-              }
+              ? () => member.value ?? null
               : undefined;
 
             const dArg = decorator.expression.arguments[0];
@@ -493,8 +484,7 @@ export function toKebabCase(camelCaseStr: string): string {
 export function getElementBaseClasses(context: Rule.RuleContext): Set<string> {
   const bases = new Set<string>(['LitElement']);
   const settings = context.settings.lit as
-    | {elementBaseClasses?: string[]}
-    | undefined;
+    {elementBaseClasses?: string[]} | undefined;
 
   if (Array.isArray(settings?.elementBaseClasses)) {
     const configuredBases = settings.elementBaseClasses;

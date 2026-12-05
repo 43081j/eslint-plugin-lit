@@ -15,7 +15,7 @@ export const rule: Rule.RuleModule = {
   meta: {
     docs: {
       description: 'Enforces boolean properties to have a false default value',
-      recommended: true,
+      recommended: false,
       url: 'https://github.com/43081j/eslint-plugin-lit/blob/master/docs/rules/boolean-property-default-false.md'
     },
     schema: [],
