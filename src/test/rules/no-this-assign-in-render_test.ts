@@ -77,6 +77,16 @@ ruleTester.run('no-this-assign-in-render', rule, {
           let x;
           x = this.foo || 123;
         }
+      }`,
+    `class Foo extends LitElement {
+        render() {
+          fn(this).bar = 123;
+        }
+      }`,
+    `class Foo extends LitElement {
+        render() {
+          foo[this.key] = 123;
+        }
       }`
   ],
 
