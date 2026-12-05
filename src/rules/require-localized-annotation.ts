@@ -41,7 +41,7 @@ function findEnclosingClass(
       current.type === 'ClassDeclaration' ||
       current.type === 'ClassExpression'
     ) {
-      return current as ESTree.Class;
+      return current;
     }
     if (!('parent' in current) || !current.parent) {
       break;
@@ -111,8 +111,8 @@ export const rule: Rule.RuleModule = {
             variable.defs.some(
               (d) =>
                 d.type === 'ImportBinding' &&
-                (d.parent as ESTree.ImportDeclaration).source.value ===
-                  '@lit/localize'
+                d.parent.type === 'ImportDeclaration' &&
+                d.parent.source.value === '@lit/localize'
             )
           ) {
             const enclosingClass = findEnclosingClass(
