@@ -1,4 +1,4 @@
-# Enforces that the id parameter is defined in @lit/localize msg() calls (require-id-localization-msg)
+# Enforces that the id parameter is defined in `@lit/localize` `msg()` calls (require-id-localization-msg)
 
 When using `@lit/localize`, the `msg` function can be used to translate strings.
 When using an HTML minifier removing indent in the build process, runtime IDs

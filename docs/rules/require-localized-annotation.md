@@ -1,4 +1,4 @@
-# Requires @localized() annotation on classes using msg() from @lit/localize (require-localized-annotation)
+# Requires `@localized()` annotation on classes using `msg()` from `@lit/localize` (require-localized-annotation)
 
 When using `@lit/localize`, the `msg` function can be used to translate strings.
 LitElement classes that use `msg()` should be decorated with `@localized()` to
