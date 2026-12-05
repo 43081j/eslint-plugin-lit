@@ -7,6 +7,53 @@ import {Rule} from 'eslint';
 import * as ESTree from 'estree';
 import {findVariableInScope, isLitClass} from '../util.js';
 
+function classHasLocalizedDecorator(
+  node: ESTree.Class,
+  localizedName: string | null
+): boolean {
+  const decorators = (node as ESTree.Class & {decorators?: ESTree.Node[]})
+    .decorators;
+
+  if (!decorators) {
+    return false;
+  }
+
+  for (const decorator of decorators) {
+    const dec = decorator as ESTree.Node & {expression?: ESTree.Node};
+    const expr = dec.expression;
+    if (
+      expr &&
+      expr.type === 'CallExpression' &&
+      expr.callee.type === 'Identifier' &&
+      expr.callee.name === localizedName
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function findEnclosingClass(
+  node: ESTree.Node & Rule.NodeParentExtension
+): ESTree.Class | null {
+  let current: ESTree.Node & Rule.NodeParentExtension =
+    node.parent as ESTree.Node & Rule.NodeParentExtension;
+  while (current) {
+    if (
+      current.type === 'ClassDeclaration' ||
+      current.type === 'ClassExpression'
+    ) {
+      return current as ESTree.Class;
+    }
+    if (!('parent' in current) || !current.parent) {
+      break;
+    }
+    current = current.parent as ESTree.Node & Rule.NodeParentExtension;
+  }
+  return null;
+}
+
 //------------------------------------------------------------------------------
 // Rule Definition
 //------------------------------------------------------------------------------
@@ -32,50 +79,6 @@ export const rule: Rule.RuleModule = {
     let importedLocalizedName: string | null = null;
     let litLocalizeImportNode: ESTree.ImportDeclaration | null = null;
     const reportedClasses = new Set<ESTree.Node>();
-
-    function classHasLocalizedDecorator(node: ESTree.Class): boolean {
-      const decorators = (node as ESTree.Class & {decorators?: ESTree.Node[]})
-        .decorators;
-
-      if (!decorators) {
-        return false;
-      }
-
-      for (const decorator of decorators) {
-        const dec = decorator as ESTree.Node & {expression?: ESTree.Node};
-        const expr = dec.expression;
-        if (
-          expr &&
-          expr.type === 'CallExpression' &&
-          expr.callee.type === 'Identifier' &&
-          expr.callee.name === importedLocalizedName
-        ) {
-          return true;
-        }
-      }
-
-      return false;
-    }
-
-    function findEnclosingClass(
-      node: ESTree.Node & Rule.NodeParentExtension
-    ): ESTree.Class | null {
-      let current: ESTree.Node & Rule.NodeParentExtension =
-        node.parent as ESTree.Node & Rule.NodeParentExtension;
-      while (current) {
-        if (
-          current.type === 'ClassDeclaration' ||
-          current.type === 'ClassExpression'
-        ) {
-          return current as ESTree.Class;
-        }
-        if (!('parent' in current) || !current.parent) {
-          break;
-        }
-        current = current.parent as ESTree.Node & Rule.NodeParentExtension;
-      }
-      return null;
-    }
 
     return {
       ImportDeclaration: (node: ESTree.ImportDeclaration): void => {
@@ -121,7 +124,10 @@ export const rule: Rule.RuleModule = {
             if (
               enclosingClass &&
               !reportedClasses.has(enclosingClass) &&
-              !classHasLocalizedDecorator(enclosingClass) &&
+              !classHasLocalizedDecorator(
+                enclosingClass,
+                importedLocalizedName
+              ) &&
               isLitClass(enclosingClass, context)
             ) {
               reportedClasses.add(enclosingClass);
