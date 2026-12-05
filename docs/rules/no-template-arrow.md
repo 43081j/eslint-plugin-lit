@@ -4,17 +4,36 @@ Passing inline functions into templates will result in them
 being created every time a render occurs, resulting in performance
 loss.
 
-Instead, you should do something like so:
+Instead, pass a method directly:
 
 ```ts
-_render() {
-  return html`<x-foo @event=${this._onClick}>`;
-}
+class MyElement extends LitElement {
+  render() {
+    return html`<x-foo @event=${this._onClick}>`;
+  }
 
-_onClick() { ... }
+  _onClick() { ... }
+}
 ```
 
-As lit will automatically bind it to the correct context.
+Lit automatically binds event listeners (`@event`) to the host element.
+Other bindings (e.g. properties) are not bound, so the method should be
+bound beforehand, such as in the constructor:
+
+```ts
+class MyElement extends LitElement {
+  constructor() {
+    super();
+    this._someFunc = this._someFunc.bind(this);
+  }
+
+  render() {
+    return html`<x-foo .funcProp=${this._someFunc}>`;
+  }
+
+  _someFunc() { ... }
+}
+```
 
 ## Rule Details
 

@@ -20,9 +20,11 @@ export const rule: Rule.RuleModule = {
     schema: [],
     messages: {
       noArrow:
-        'Arrow functions must not be used in templates, ' +
-        'a method should be passed directly like `${this.myMethod}` as it ' +
-        'will be bound automatically.'
+        'Arrow functions must not be used in templates. ' +
+        'Pass a method directly (e.g. `${this.myMethod}`): lit binds ' +
+        'event listeners to the host automatically, and other bindings ' +
+        'need it bound beforehand (e.g. in the constructor or as an ' +
+        'arrow class field).'
     }
   },
 
