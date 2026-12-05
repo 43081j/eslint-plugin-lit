@@ -7,7 +7,7 @@
 // Requirements
 //------------------------------------------------------------------------------
 
-import rule = require('../../rules/no-template-arrow');
+import {rule} from '../../rules/no-template-arrow.js';
 import {RuleTester} from 'eslint';
 
 //------------------------------------------------------------------------------
@@ -15,17 +15,19 @@ import {RuleTester} from 'eslint';
 //------------------------------------------------------------------------------
 
 const ruleTester = new RuleTester({
-  parserOptions: {
-    sourceType: 'module',
-    ecmaVersion: 2015
+  languageOptions: {
+    parserOptions: {
+      sourceType: 'module',
+      ecmaVersion: 2015
+    }
   }
 });
 
 ruleTester.run('no-template-arrow', rule, {
   valid: [
-    {code: 'html`foo ${someVar} bar`'},
-    {code: 'html`foo bar`'},
-    {code: 'html`foo ${this.fn.bind(this)} bar`'}
+    'html`foo ${someVar} bar`',
+    'html`foo bar`',
+    'html`foo ${this.fn.bind(this)} bar`'
   ],
 
   invalid: [

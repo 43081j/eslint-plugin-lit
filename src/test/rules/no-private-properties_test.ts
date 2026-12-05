@@ -7,7 +7,7 @@
 // Requirements
 //------------------------------------------------------------------------------
 
-import rule = require('../../rules/no-private-properties');
+import {rule} from '../../rules/no-private-properties.js';
 import {RuleTester} from 'eslint';
 
 //------------------------------------------------------------------------------
@@ -15,19 +15,21 @@ import {RuleTester} from 'eslint';
 //------------------------------------------------------------------------------
 
 const ruleTester = new RuleTester({
-  parserOptions: {
-    sourceType: 'module',
-    ecmaVersion: 2015
+  languageOptions: {
+    parserOptions: {
+      sourceType: 'module',
+      ecmaVersion: 2015
+    }
   }
 });
 
 ruleTester.run('no-private-properties', rule, {
   valid: [
-    {code: 'html`<x-foo .bar=${true} ?foo=${true} @baz=${fn}></x-foo>`'},
-    {code: 'html`<x-foo></x-foo>`'},
-    {code: 'html`<x-foo bar baz></x-foo>`'},
-    {code: 'html`<x-foo bar baz=${true}></x-foo>`'},
-    {code: 'html`<x-foo ._bar=${x} .__baz=${y}></x-foo>`'},
+    'html`<x-foo .bar=${true} ?foo=${true} @baz=${fn}></x-foo>`',
+    'html`<x-foo></x-foo>`',
+    'html`<x-foo bar baz></x-foo>`',
+    'html`<x-foo bar baz=${true}></x-foo>`',
+    'html`<x-foo ._bar=${x} .__baz=${y}></x-foo>`',
     {
       code: 'html`<x-foo _bar=${x} __baz=${y}></x-foo>`',
       options: [

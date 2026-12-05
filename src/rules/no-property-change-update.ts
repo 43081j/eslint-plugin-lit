@@ -5,20 +5,26 @@
 
 import {Rule} from 'eslint';
 import * as ESTree from 'estree';
-import {getPropertyMap, PropertyMapEntry} from '../util';
+import {getPropertyMap, isLitClass, PropertyMapEntry} from '../util.js';
+
+const superUpdateQuery =
+  'CallExpression' +
+  '[callee.object.type = "Super"]' +
+  '[callee.property.name = "update"]';
 
 //------------------------------------------------------------------------------
 // Rule Definition
 //------------------------------------------------------------------------------
 
-const rule: Rule.RuleModule = {
+export const rule: Rule.RuleModule = {
   meta: {
     docs: {
       description:
         'Disallows property changes in the `update` lifecycle method',
-      category: 'Best Practices',
+      recommended: false,
       url: 'https://github.com/43081j/eslint-plugin-lit/blob/master/docs/rules/no-property-change-update.md'
     },
+    schema: [],
     messages: {
       propertyChange:
         'Properties should not be changed in the update lifecycle method as' +
@@ -30,6 +36,7 @@ const rule: Rule.RuleModule = {
     // variables should be defined here
     let propertyMap: ReadonlyMap<string, PropertyMapEntry> | null = null;
     let inUpdate = false;
+    let superSeen = false;
 
     //----------------------------------------------------------------------
     // Helpers
@@ -42,11 +49,7 @@ const rule: Rule.RuleModule = {
      * @return {void}
      */
     function classEnter(node: ESTree.Class): void {
-      if (
-        !node.superClass ||
-        node.superClass.type !== 'Identifier' ||
-        node.superClass.name !== 'LitElement'
-      ) {
+      if (!isLitClass(node, context)) {
         return;
       }
 
@@ -75,6 +78,7 @@ const rule: Rule.RuleModule = {
     function methodEnter(node: ESTree.MethodDefinition): void {
       if (
         !propertyMap ||
+        node.static === true ||
         node.kind !== 'method' ||
         node.key.type !== 'Identifier' ||
         node.key.name !== 'update'
@@ -92,6 +96,7 @@ const rule: Rule.RuleModule = {
      */
     function methodExit(): void {
       inUpdate = false;
+      superSeen = false;
     }
 
     /**
@@ -102,6 +107,7 @@ const rule: Rule.RuleModule = {
      */
     function assignmentFound(node: ESTree.AssignmentExpression): void {
       if (
+        !superSeen ||
         !propertyMap ||
         !inUpdate ||
         node.left.type !== 'MemberExpression' ||
@@ -123,6 +129,19 @@ const rule: Rule.RuleModule = {
       });
     }
 
+    /**
+     * `super.update()` call found
+     *
+     * @return {void}
+     */
+    function superUpdateFound(): void {
+      if (!inUpdate) {
+        return;
+      }
+
+      superSeen = true;
+    }
+
     //----------------------------------------------------------------------
     // Public
     //----------------------------------------------------------------------
@@ -138,9 +157,8 @@ const rule: Rule.RuleModule = {
         methodEnter(node as ESTree.MethodDefinition),
       'MethodDefinition:exit': methodExit,
       AssignmentExpression: (node: ESTree.Node): void =>
-        assignmentFound(node as ESTree.AssignmentExpression)
+        assignmentFound(node as ESTree.AssignmentExpression),
+      [superUpdateQuery]: (): void => superUpdateFound()
     };
   }
 };
-
-export = rule;

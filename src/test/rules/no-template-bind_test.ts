@@ -7,7 +7,7 @@
 // Requirements
 //------------------------------------------------------------------------------
 
-import rule = require('../../rules/no-template-bind');
+import {rule} from '../../rules/no-template-bind.js';
 import {RuleTester} from 'eslint';
 
 //------------------------------------------------------------------------------
@@ -15,18 +15,20 @@ import {RuleTester} from 'eslint';
 //------------------------------------------------------------------------------
 
 const ruleTester = new RuleTester({
-  parserOptions: {
-    sourceType: 'module',
-    ecmaVersion: 2015
+  languageOptions: {
+    parserOptions: {
+      sourceType: 'module',
+      ecmaVersion: 2015
+    }
   }
 });
 
 ruleTester.run('no-template-bind', rule, {
   valid: [
-    {code: 'html`foo ${someVar} bar`'},
-    {code: 'html`foo bar`'},
-    {code: 'html`foo ${() => {}} bar`'},
-    {code: 'html`foo ${function () { }} bar`'}
+    'html`foo ${someVar} bar`',
+    'html`foo bar`',
+    'html`foo ${() => {}} bar`',
+    'html`foo ${function () { }} bar`'
   ],
 
   invalid: [

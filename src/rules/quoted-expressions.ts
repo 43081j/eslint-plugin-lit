@@ -10,20 +10,20 @@ import * as ESTree from 'estree';
 // Rule Definition
 //------------------------------------------------------------------------------
 
-const rule: Rule.RuleModule = {
+export const rule: Rule.RuleModule = {
   meta: {
     docs: {
       description:
         'Enforces the presence or absence of quotes around expressions',
-      category: 'Best Practices',
+      recommended: false,
       url: 'https://github.com/43081j/eslint-plugin-lit/blob/master/docs/rules/quoted-expressions.md'
     },
+    fixable: 'code',
     schema: [
       {
         enum: ['always', 'never']
       }
     ],
-    fixable: 'code',
     messages: {
       alwaysQuote:
         'Expressions must be quoted inside templates ' +
@@ -31,12 +31,14 @@ const rule: Rule.RuleModule = {
       neverQuote:
         'Expressions must not be quoted inside templates ' +
         ' (e.g. `foo="${bar}"`)'
-    }
+    },
+    defaultOptions: ['never']
   },
 
   create(context): Rule.RuleListener {
     // variables should be defined here
     const alwaysQuote = context.options[0] === 'always';
+    const quotePattern = /=(["'])?$/;
 
     //----------------------------------------------------------------------
     // Helpers
@@ -57,13 +59,18 @@ const rule: Rule.RuleModule = {
             const expression = node.quasi.expressions[i];
             const previousQuasi = node.quasi.quasis[i];
             const nextQuasi = node.quasi.quasis[i + 1];
-            const isQuoted =
-              (previousQuasi.value.raw.endsWith('"') &&
-                nextQuasi.value.raw.startsWith('"')) ||
-              (previousQuasi.value.raw.endsWith("'") &&
-                nextQuasi.value.raw.startsWith("'"));
+            const quoteMatch = previousQuasi.value.raw.match(quotePattern);
 
-            if (alwaysQuote && !isQuoted) {
+            // don't care about non-attribute bindings
+            if (!quoteMatch) {
+              continue;
+            }
+
+            const hasStartQuote = quoteMatch[1] !== undefined;
+            const isQuoted =
+              hasStartQuote && nextQuasi.value.raw.startsWith(quoteMatch[1]);
+
+            if (alwaysQuote && !hasStartQuote) {
               context.report({
                 node: expression,
                 messageId: 'alwaysQuote',
@@ -114,5 +121,3 @@ const rule: Rule.RuleModule = {
     };
   }
 };
-
-export = rule;

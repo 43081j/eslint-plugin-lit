@@ -1,4 +1,4 @@
-import * as util from '../util';
+import * as util from '../util.js';
 import * as ESTree from 'estree';
 import {expect} from 'chai';
 
@@ -46,12 +46,39 @@ describe('util', () => {
         type: 'ObjectExpression',
         properties: []
       };
-      const entry = util.extractPropertyEntry(node);
+      const key: ESTree.Identifier = {
+        type: 'Identifier',
+        name: 'foo'
+      };
+      const entry = util.extractPropertyEntry(key, node);
 
       expect(entry).to.deep.equal({
+        key,
         expr: node,
         state: false,
-        attribute: true
+        attribute: true,
+        attributeName: undefined
+      });
+    });
+
+    it('should extract property config with non-identifier key', () => {
+      const node: ESTree.ObjectExpression = {
+        type: 'ObjectExpression',
+        properties: []
+      };
+      const key: ESTree.Literal = {
+        type: 'Literal',
+        value: 'foo',
+        raw: "'foo'"
+      };
+      const entry = util.extractPropertyEntry(key, node);
+
+      expect(entry).to.deep.equal({
+        key,
+        expr: node,
+        state: false,
+        attribute: true,
+        attributeName: undefined
       });
     });
 
@@ -76,12 +103,18 @@ describe('util', () => {
           }
         ]
       };
-      const entry = util.extractPropertyEntry(node);
+      const key: ESTree.Identifier = {
+        type: 'Identifier',
+        name: 'foo'
+      };
+      const entry = util.extractPropertyEntry(key, node);
 
       expect(entry).to.deep.equal({
+        key,
         expr: node,
         state: true,
-        attribute: true
+        attribute: true,
+        attributeName: undefined
       });
     });
 
@@ -106,13 +139,283 @@ describe('util', () => {
           }
         ]
       };
-      const entry = util.extractPropertyEntry(node);
+      const key: ESTree.Identifier = {
+        type: 'Identifier',
+        name: 'foo'
+      };
+      const entry = util.extractPropertyEntry(key, node);
 
       expect(entry).to.deep.equal({
+        key,
         expr: node,
         state: false,
-        attribute: false
+        attribute: false,
+        attributeName: undefined
       });
+    });
+
+    it('should extract attribute names', () => {
+      const node: ESTree.ObjectExpression = {
+        type: 'ObjectExpression',
+        properties: [
+          {
+            type: 'Property',
+            kind: 'init',
+            method: false,
+            shorthand: false,
+            computed: false,
+            key: {
+              type: 'Identifier',
+              name: 'attribute'
+            },
+            value: {
+              type: 'Literal',
+              value: 'boop'
+            }
+          }
+        ]
+      };
+      const key: ESTree.Identifier = {
+        type: 'Identifier',
+        name: 'foo'
+      };
+      const entry = util.extractPropertyEntry(key, node);
+
+      expect(entry).to.deep.equal({
+        key,
+        expr: node,
+        state: false,
+        attribute: true,
+        attributeName: 'boop'
+      });
+    });
+
+    it('should ignore unknown properties', () => {
+      const node: ESTree.ObjectExpression = {
+        type: 'ObjectExpression',
+        properties: [
+          {
+            type: 'Property',
+            kind: 'init',
+            method: false,
+            shorthand: false,
+            computed: false,
+            key: {
+              type: 'Identifier',
+              name: 'nonsense'
+            },
+            value: {
+              type: 'Literal',
+              value: 'gibberish'
+            }
+          }
+        ]
+      };
+      const key: ESTree.Identifier = {
+        type: 'Identifier',
+        name: 'foo'
+      };
+
+      const entry = util.extractPropertyEntry(key, node);
+
+      expect(entry).to.deep.equal({
+        key,
+        expr: node,
+        state: false,
+        attribute: true,
+        attributeName: undefined
+      });
+    });
+  });
+
+  describe('getPropertyMap', () => {
+    it('should retrieve from static getter', () => {
+      const node: ESTree.ClassExpression = {
+        type: 'ClassExpression',
+        body: {
+          type: 'ClassBody',
+          body: [
+            {
+              type: 'MethodDefinition',
+              static: true,
+              computed: false,
+              kind: 'get',
+              key: {
+                type: 'Identifier',
+                name: 'properties'
+              },
+              value: {
+                type: 'FunctionExpression',
+                params: [],
+                body: {
+                  type: 'BlockStatement',
+                  body: [
+                    {
+                      type: 'ReturnStatement',
+                      argument: {
+                        type: 'ObjectExpression',
+                        properties: [
+                          {
+                            type: 'Property',
+                            kind: 'init',
+                            shorthand: false,
+                            computed: false,
+                            method: false,
+                            key: {
+                              type: 'Identifier',
+                              name: 'someProp'
+                            },
+                            value: {
+                              type: 'ObjectExpression',
+                              properties: []
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      };
+
+      const map = util.getPropertyMap(node);
+
+      expect(map.size).to.equal(1);
+      expect(map.has('someProp')).to.equal(true);
+    });
+
+    it('should ignore unrecognised static getters', () => {
+      const node: ESTree.ClassExpression = {
+        type: 'ClassExpression',
+        body: {
+          type: 'ClassBody',
+          body: [
+            {
+              type: 'MethodDefinition',
+              static: true,
+              computed: false,
+              kind: 'get',
+              key: {
+                type: 'Identifier',
+                name: 'properties'
+              },
+              value: {
+                type: 'FunctionExpression',
+                params: [],
+                body: {
+                  type: 'BlockStatement',
+                  body: [
+                    {
+                      type: 'ReturnStatement',
+                      argument: {
+                        type: 'Literal',
+                        value: 808
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      };
+
+      const map = util.getPropertyMap(node);
+
+      expect(map.size).to.equal(0);
+    });
+
+    it('should retrieve from static field', () => {
+      const node: ESTree.ClassExpression = {
+        type: 'ClassExpression',
+        body: {
+          type: 'ClassBody',
+          body: [
+            {
+              type: 'PropertyDefinition',
+              static: true,
+              computed: false,
+              key: {
+                type: 'Identifier',
+                name: 'properties'
+              },
+              value: {
+                type: 'ObjectExpression',
+                properties: [
+                  {
+                    type: 'Property',
+                    kind: 'init',
+                    shorthand: false,
+                    computed: false,
+                    method: false,
+                    key: {
+                      type: 'Identifier',
+                      name: 'someProp'
+                    },
+                    value: {
+                      type: 'ObjectExpression',
+                      properties: []
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      };
+
+      const map = util.getPropertyMap(node);
+
+      expect(map.size).to.equal(1);
+      expect(map.has('someProp')).to.equal(true);
+    });
+
+    it('should skip non-standard static fields', () => {
+      const node: ESTree.ClassExpression = {
+        type: 'ClassExpression',
+        body: {
+          type: 'ClassBody',
+          body: [
+            {
+              type: 'PropertyDefinition',
+              static: true,
+              computed: false,
+              key: {
+                type: 'Identifier',
+                name: 'properties'
+              },
+              value: {
+                type: 'ObjectExpression',
+                properties: [
+                  {
+                    type: 'Property',
+                    kind: 'init',
+                    shorthand: false,
+                    computed: false,
+                    method: false,
+                    key: {
+                      type: 'Identifier',
+                      name: 'someProp'
+                    },
+                    value: {
+                      type: 'Literal',
+                      value: 'foo',
+                      raw: 'foo'
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      };
+
+      const map = util.getPropertyMap(node);
+
+      expect(map.size).to.equal(0);
     });
   });
 });

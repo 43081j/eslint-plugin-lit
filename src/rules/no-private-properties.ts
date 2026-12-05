@@ -5,22 +5,18 @@
 
 import {Rule} from 'eslint';
 import * as ESTree from 'estree';
-import {TemplateAnalyzer} from '../template-analyzer';
+import {TemplateAnalyzer} from '../template-analyzer.js';
 
 //------------------------------------------------------------------------------
 // Rule Definition
 //------------------------------------------------------------------------------
 
-const rule: Rule.RuleModule = {
+export const rule: Rule.RuleModule = {
   meta: {
     docs: {
       description: 'Disallows usages of "non-public" property bindings',
-      category: 'Best Practices',
+      recommended: false,
       url: 'https://github.com/43081j/eslint-plugin-lit/blob/master/docs/rules/no-private-properties.md'
-    },
-    messages: {
-      noPrivate:
-        'Private and protected properties should not be assigned in bindings'
     },
     schema: [
       {
@@ -29,14 +25,18 @@ const rule: Rule.RuleModule = {
           private: {type: 'string', minLength: 1, format: 'regex'},
           protected: {type: 'string', minLength: 1, format: 'regex'}
         },
-        additionalProperties: false,
-        minProperties: 1
+        additionalProperties: false
       }
-    ]
+    ],
+    messages: {
+      noPrivate:
+        'Private and protected properties should not be assigned in bindings'
+    },
+    defaultOptions: [{}]
   },
 
   create(context): Rule.RuleListener {
-    const source = context.getSourceCode();
+    const source = context.sourceCode;
     const config: Partial<{private: string; protected: string}> =
       context.options[0] || {};
     const conventions = Object.entries(config).reduce<Record<string, RegExp>>(
@@ -69,7 +69,6 @@ const rule: Rule.RuleModule = {
 
           analyzer.traverse({
             enterElement: (element): void => {
-              // eslint-disable-next-line guard-for-in
               for (const attr in element.attribs) {
                 const loc = analyzer.getLocationForAttribute(
                   element,
@@ -104,5 +103,3 @@ const rule: Rule.RuleModule = {
     };
   }
 };
-
-export = rule;

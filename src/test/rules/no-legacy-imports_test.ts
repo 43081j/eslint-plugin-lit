@@ -7,7 +7,7 @@
 // Requirements
 //------------------------------------------------------------------------------
 
-import rule = require('../../rules/no-legacy-imports');
+import {rule} from '../../rules/no-legacy-imports.js';
 import {RuleTester} from 'eslint';
 
 //------------------------------------------------------------------------------
@@ -15,21 +15,23 @@ import {RuleTester} from 'eslint';
 //------------------------------------------------------------------------------
 
 const ruleTester = new RuleTester({
-  parserOptions: {
-    sourceType: 'module',
-    ecmaVersion: 2015
+  languageOptions: {
+    parserOptions: {
+      sourceType: 'module',
+      ecmaVersion: 2015
+    }
   }
 });
 
 ruleTester.run('no-legacy-imports', rule, {
   valid: [
-    {code: 'class Foo { }'},
-    {code: `import {property} from 'lit/decorators';`},
-    {code: `import {state} from 'lit/decorators';`},
-    {code: `import {state as bacon} from 'lit/decorators';`},
-    {code: `import {LitElement} from 'lit';`},
-    {code: `import {LitElement as beans} from 'lit';`},
-    {code: `import * as lit from 'lit';`}
+    'class Foo { }',
+    `import {property} from 'lit/decorators';`,
+    `import {state} from 'lit/decorators';`,
+    `import {state as bacon} from 'lit/decorators';`,
+    `import {LitElement} from 'lit';`,
+    `import {LitElement as beans} from 'lit';`,
+    `import * as lit from 'lit';`
   ],
 
   invalid: [

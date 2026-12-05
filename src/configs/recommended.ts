@@ -1,5 +1,9 @@
-const config = {
-  plugins: ['lit'],
+import type {ESLint, Linter} from 'eslint';
+
+export const configFactory = (plugin: ESLint.Plugin): Linter.FlatConfig => ({
+  plugins: {
+    lit: plugin
+  },
 
   rules: {
     'lit/attribute-value-entities': 'error',
@@ -9,6 +13,4 @@ const config = {
     'lit/no-legacy-template-syntax': 'error',
     'lit/no-property-change-update': 'error'
   }
-};
-
-export default config;
+});

@@ -36,6 +36,34 @@ Then extend the recommended eslint config:
 }
 ```
 
+Or if you're using (flat) config files, add to your `eslint.config.js`:
+
+```ts
+import {configs} from 'eslint-plugin-lit';
+
+export default [
+  configs['flat/recommended'],
+
+  // or if you want to specify `files`, or other options
+  {
+    ...configs['flat/recommended'],
+    files: ['test/**/*.js']
+  }
+];
+```
+
+You can also specify settings that will be shared across all the plugin rules.
+
+```json5
+{
+  settings: {
+    lit: {
+      elementBaseClasses: ['ClassExtendingLitElement'] // Recognize `ClassExtendingLitElement` as a sub-class of LitElement
+    }
+  }
+}
+```
+
 ### Custom Configuration
 
 If you want more fine-grained configuration, you can instead add a snippet like this to your ESLint configuration file:
@@ -56,22 +84,32 @@ If you want more fine-grained configuration, you can instead add a snippet like 
 
 ## List of supported rules
 
+- [lit/attribute-names](docs/rules/attribute-names.md)
 - [lit/attribute-value-entities](docs/rules/attribute-value-entities.md)
+- [lit/ban-attributes](docs/rules/ban-attributes.md)
 - [lit/binding-positions](docs/rules/binding-positions.md)
+- [lit/lifecycle-super](docs/rules/lifecycle-super.md)
+- [lit/missing-accessor-keyword](docs/rules/missing-accessor-keyword.md)
+- [lit/no-classfield-shadowing](docs/rules/no-classfield-shadowing.md)
 - [lit/no-duplicate-template-bindings](docs/rules/no-duplicate-template-bindings.md)
 - [lit/no-invalid-escape-sequences](docs/rules/no-invalid-escape-sequences.md)
 - [lit/no-invalid-html](docs/rules/no-invalid-html.md)
 - [lit/no-legacy-imports](docs/rules/no-legacy-imports.md)
 - [lit/no-legacy-template-syntax](docs/rules/no-legacy-template-syntax.md)
+- [lit/no-native-attributes](docs/rules/no-native-attributes.md)
 - [lit/no-private-properties](docs/rules/no-private-properties.md)
 - [lit/no-property-change-update](docs/rules/no-property-change-update.md)
 - [lit/no-template-arrow](docs/rules/no-template-arrow.md)
 - [lit/no-template-bind](docs/rules/no-template-bind.md)
 - [lit/no-template-map](docs/rules/no-template-map.md)
+- [lit/no-this-assign-in-render](docs/rules/no-this-assign-in-render.md)
 - [lit/no-useless-template-literals](docs/rules/no-useless-template-literals.md)
 - [lit/no-value-attribute](docs/rules/no-value-attribute.md)
+- [lit/prefer-nothing](docs/rules/prefer-nothing.md)
+- [lit/prefer-query-decorators](docs/rules/prefer-query-decorators.md)
+- [lit/prefer-static-styles](docs/rules/prefer-static-styles.md)
 - [lit/quoted-expressions](docs/rules/quoted-expressions.md)
-
+- [lit/value-after-constraints](docs/rules/value-after-constraints.md)
 
 ## Shareable configurations
 
@@ -101,10 +139,7 @@ Then extend the recommended eslint config:
 
 ```json
 {
-  "extends": [
-    "plugin:wc/recommended",
-    "plugin:lit/recommended"
-  ]
+  "extends": ["plugin:wc/recommended", "plugin:lit/recommended"]
 }
 ```
 

@@ -10,13 +10,14 @@ import * as ESTree from 'estree';
 // Rule Definition
 //------------------------------------------------------------------------------
 
-const rule: Rule.RuleModule = {
+export const rule: Rule.RuleModule = {
   meta: {
     docs: {
       description: 'Disallows `.bind` in templates',
-      category: 'Best Practices',
+      recommended: false,
       url: 'https://github.com/43081j/eslint-plugin-lit/blob/master/docs/rules/no-template-bind.md'
     },
+    schema: [],
     messages: {
       noBind:
         '`.bind` must not be used in templates, ' +
@@ -83,5 +84,3 @@ const rule: Rule.RuleModule = {
     };
   }
 };
-
-export = rule;

@@ -7,7 +7,7 @@
 // Requirements
 //------------------------------------------------------------------------------
 
-import rule = require('../../rules/no-invalid-html');
+import {rule} from '../../rules/no-invalid-html.js';
 import {RuleTester} from 'eslint';
 
 //------------------------------------------------------------------------------
@@ -15,20 +15,25 @@ import {RuleTester} from 'eslint';
 //------------------------------------------------------------------------------
 
 const ruleTester = new RuleTester({
-  parserOptions: {
-    sourceType: 'module',
-    ecmaVersion: 2015
+  languageOptions: {
+    parserOptions: {
+      sourceType: 'module',
+      ecmaVersion: 2015
+    }
   }
 });
 
 ruleTester.run('no-invalid-html', rule, {
   valid: [
     // Duplicate attrs rule handles this
-    {code: 'html`<x-foo bar bar></x-foo>`'},
-    {code: 'html`foo bar`'},
-    {code: 'html`<x-foo bar=${true}></x-foo>`'},
-    {code: 'html`<hr>`'},
-    {code: 'html`<hr />`'}
+    'html`<x-foo bar bar></x-foo>`',
+    'html`foo bar`',
+    'html`<x-foo bar=${true}></x-foo>`',
+    'html`<hr>`',
+    'html`<hr />`',
+    'html`<a href="/?abc=${v}">Test</a>`',
+    'html`<a some-dashed-name=${v}>Test</a>`',
+    'html`<a @some-event=${v}>Test</a>`'
   ],
 
   invalid: [

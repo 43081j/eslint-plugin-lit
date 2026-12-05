@@ -5,28 +5,18 @@
 
 import {Rule} from 'eslint';
 import * as ESTree from 'estree';
-import {TemplateAnalyzer} from '../template-analyzer';
+import {TemplateAnalyzer} from '../template-analyzer.js';
+import {isLitClass} from '../util.js';
 
 //------------------------------------------------------------------------------
 // Rule Definition
 //------------------------------------------------------------------------------
 
-// TODO (43081j): hope that one day estree supports class fields...
-// they've existed for a while, i suppose its just behind.
-// Remove this when they do!
-interface ClassProperty extends ESTree.BaseNode {
-  type: 'ClassProperty';
-  key: ESTree.Expression;
-  value: ESTree.Expression;
-  computed: boolean;
-  static: boolean;
-}
-
-const rule: Rule.RuleModule = {
+export const rule: Rule.RuleModule = {
   meta: {
     docs: {
       description: 'Enforces the use of static styles in elements',
-      category: 'Best Practices',
+      recommended: false,
       url: 'https://github.com/43081j/eslint-plugin-lit/blob/master/docs/rules/prefer-static-styles.md'
     },
     schema: [
@@ -37,24 +27,18 @@ const rule: Rule.RuleModule = {
     messages: {
       always: 'Static styles should be used instead of inline style tags',
       never: 'Inline style tags should be used instead of static styles'
-    }
+    },
+    defaultOptions: ['always']
   },
 
   create(context): Rule.RuleListener {
-    const source = context.getSourceCode();
+    const source = context.sourceCode;
     const prefer = context.options[0] !== 'never';
 
     return {
       'ClassExpression,ClassDeclaration': (node: ESTree.Class): void => {
-        if (
-          !prefer &&
-          node.superClass &&
-          node.superClass.type === 'Identifier' &&
-          node.superClass.name === 'LitElement'
-        ) {
+        if (!prefer && isLitClass(node, context)) {
           for (const member of node.body.body) {
-            const asProp = member as unknown as ClassProperty;
-
             if (
               member.type === 'MethodDefinition' &&
               member.kind === 'get' &&
@@ -69,10 +53,10 @@ const rule: Rule.RuleModule = {
             }
 
             if (
-              asProp.type === 'ClassProperty' &&
-              asProp.static &&
-              asProp.key.type === 'Identifier' &&
-              asProp.key.name === 'styles'
+              member.type === 'PropertyDefinition' &&
+              member.static &&
+              member.key.type === 'Identifier' &&
+              member.key.name === 'styles'
             ) {
               context.report({
                 node: member,
@@ -124,5 +108,3 @@ const rule: Rule.RuleModule = {
     };
   }
 };
-
-export = rule;

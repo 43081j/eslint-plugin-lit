@@ -7,7 +7,7 @@
 // Requirements
 //------------------------------------------------------------------------------
 
-import rule = require('../../rules/no-legacy-template-syntax');
+import {rule} from '../../rules/no-legacy-template-syntax.js';
 import {RuleTester} from 'eslint';
 
 //------------------------------------------------------------------------------
@@ -15,18 +15,20 @@ import {RuleTester} from 'eslint';
 //------------------------------------------------------------------------------
 
 const ruleTester = new RuleTester({
-  parserOptions: {
-    sourceType: 'module',
-    ecmaVersion: 2015
+  languageOptions: {
+    parserOptions: {
+      sourceType: 'module',
+      ecmaVersion: 2015
+    }
   }
 });
 
 ruleTester.run('no-legacy-template-syntax', rule, {
   valid: [
-    {code: 'html`<x-foo .bar=${true} ?foo=${true} @baz=${fn}></x-foo>`'},
-    {code: 'html`<x-foo></x-foo>`'},
-    {code: 'html`<x-foo bar baz></x-foo>`'},
-    {code: 'html`<x-foo bar baz=${true}></x-foo>`'}
+    'html`<x-foo .bar=${true} ?foo=${true} @baz=${fn}></x-foo>`',
+    'html`<x-foo></x-foo>`',
+    'html`<x-foo bar baz></x-foo>`',
+    'html`<x-foo bar baz=${true}></x-foo>`'
   ],
 
   invalid: [

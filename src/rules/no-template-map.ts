@@ -10,13 +10,14 @@ import * as ESTree from 'estree';
 // Rule Definition
 //------------------------------------------------------------------------------
 
-const rule: Rule.RuleModule = {
+export const rule: Rule.RuleModule = {
   meta: {
     docs: {
       description: 'Disallows array `.map` in templates',
-      category: 'Best Practices',
+      recommended: false,
       url: 'https://github.com/43081j/eslint-plugin-lit/blob/master/docs/rules/no-template-map.md'
     },
+    schema: [],
     messages: {
       noMap:
         '`.map` is disallowed in templates, move the expression out' +
@@ -60,5 +61,3 @@ const rule: Rule.RuleModule = {
     };
   }
 };
-
-export = rule;

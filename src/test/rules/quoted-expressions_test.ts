@@ -7,7 +7,7 @@
 // Requirements
 //------------------------------------------------------------------------------
 
-import rule = require('../../rules/quoted-expressions');
+import {rule} from '../../rules/quoted-expressions.js';
 import {RuleTester} from 'eslint';
 
 //------------------------------------------------------------------------------
@@ -15,28 +15,68 @@ import {RuleTester} from 'eslint';
 //------------------------------------------------------------------------------
 
 const ruleTester = new RuleTester({
-  parserOptions: {
-    sourceType: 'module',
-    ecmaVersion: 2015
+  languageOptions: {
+    parserOptions: {
+      sourceType: 'module',
+      ecmaVersion: 2015
+    }
   }
 });
 
 ruleTester.run('quoted-expressions', rule, {
   valid: [
-    {code: 'html`<x-foo></x-foo>`'},
-    {code: 'html`<x-foo attr=${v}></x-foo>`'},
-    {code: 'html`<x-foo .prop=${v}></x-foo>`'},
-    {code: 'html`<x-foo @event=${v}></x-foo>`'},
-    {code: 'html`<x-foo attr=${v} attr2=${v}></x-foo>`'},
-    {code: 'html`\n<x-foo\nattr=${v}></x-foo>`'},
-    {code: 'html`<x-foo attr="foo ${v} bar"></x-foo>`'},
+    'html`<x-foo></x-foo>`',
+    'html`<x-foo attr=${v}></x-foo>`',
+    'html`<x-foo .prop=${v}></x-foo>`',
+    'html`<x-foo @event=${v}></x-foo>`',
+    'html`<x-foo attr=${v} attr2=${v}></x-foo>`',
+    'html`\n<x-foo\nattr=${v}></x-foo>`',
+    'html`<x-foo attr="foo ${v} bar"></x-foo>`',
+    'html`<x-foo attr="${v} bar"></x-foo>`',
+    'html`<p>something with "${v}" here</p>`;',
     {
-      options: ['always'],
-      code: 'html`<x-foo attr="${v}"></x-foo>`'
+      code: 'html`<p>${expr}</p>`',
+      options: ['always']
     },
     {
-      options: ['always'],
-      code: "html`<x-foo attr='${v}'></x-foo>`"
+      code: 'html`<x-foo attr="${v}"></x-foo>`',
+      options: ['always']
+    },
+    {
+      code: "html`<x-foo attr='${v}'></x-foo>`",
+      options: ['always']
+    },
+    {
+      code: 'html`<x-foo attr="${v} foo">${expr}</x-foo>`',
+      options: ['always']
+    },
+    {
+      code: 'html`<x-foo attr="foo ${v} bar">${expr}</x-foo>`',
+      options: ['always']
+    },
+    {
+      code: 'html`<x-foo attr="foo ${v}${w} bar">${expr}</x-foo>`',
+      options: ['always']
+    },
+    {
+      code: 'html`<x-foo attr="foo ${v} bar ${w} baz">${expr}</x-foo>`',
+      options: ['always']
+    },
+    {
+      code: 'html`<x-foo attr="${v ? "foo" : "bar"} baz">${expr}</x-foo>`',
+      options: ['always']
+    },
+    {
+      code: 'html`<x-foo attr="foo ${v}">${expr}</x-foo>`',
+      options: ['always']
+    },
+    {
+      code: 'html`<p attr="${v} foo">${expr}</p>`',
+      options: ['never']
+    },
+    {
+      code: 'html`<p attr="foo ${v} bar">${expr}</p>`',
+      options: ['never']
     }
   ],
 

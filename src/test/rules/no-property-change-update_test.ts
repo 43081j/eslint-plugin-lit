@@ -7,71 +7,99 @@
 // Requirements
 //------------------------------------------------------------------------------
 
-import rule = require('../../rules/no-property-change-update');
+import {rule} from '../../rules/no-property-change-update.js';
 import {RuleTester} from 'eslint';
+import parser from '@babel/eslint-parser';
 
 //------------------------------------------------------------------------------
 // Tests
 //------------------------------------------------------------------------------
 
 const ruleTester = new RuleTester({
-  parserOptions: {
-    sourceType: 'module',
-    ecmaVersion: 2015
+  languageOptions: {
+    parserOptions: {
+      sourceType: 'module',
+      ecmaVersion: 2015
+    }
   }
 });
 
-const parser = require.resolve('@babel/eslint-parser');
 const parserOptions = {
   requireConfigFile: false,
   babelOptions: {
-    plugins: [
-      ['@babel/plugin-proposal-decorators', {decoratorsBeforeExport: true}]
-    ]
+    plugins: [['@babel/plugin-proposal-decorators', {version: '2023-11'}]]
   }
 };
 
 ruleTester.run('no-property-change-update', rule, {
   valid: [
-    {code: 'class Foo { }'},
-    {
-      code: `class Foo {
+    'class Foo { }',
+    `class Foo {
         static get properties() {
           return { prop: { type: Number } };
         }
         update() {
           this.prop = 5;
         }
-      }`
-    },
-    {
-      code: `class Foo extends LitElement {
+      }`,
+    `class Foo extends LitElement {
         update() {
+          super.update();
           this.prop = 5;
         }
-      }`
-    },
-    {
-      code: `class Foo extends LitElement {
+      }`,
+    `class Foo extends LitElement {
         static get properties() {
           return { prop: { type: Number } };
         }
         update() {
+          super.update();
           this.prop2 = 5;
         }
-      }`
-    },
+      }`,
     {
-      parser,
-      parserOptions,
       code: `class Foo extends LitElement {
         @property({ type: String })
         prop = 'test';
         update() {
+          super.update();
           this.prop2 = 5;
         }
-      }`
-    }
+      }`,
+      languageOptions: {
+        parser,
+        parserOptions
+      }
+    },
+    `class Foo extends LitElement {
+      static get properties() {
+        return { prop: { type: String } };
+      }
+      update() {
+        this.prop = 'foo';
+        super.update();
+      }
+    }`,
+    `class Foo extends LitElement {
+      static get properties() {
+        return { prop: { type: String } };
+      }
+      someMethod() {
+        super.update();
+      }
+      update() {
+        this.prop = 'foo';
+      }
+    }`,
+    `class Foo extends LitElement {
+      static get properties() {
+        return { prop: { type: String } };
+      }
+      static update() {
+        super.update();
+        this.prop = 'foo';
+      }
+    }`
   ],
 
   invalid: [
@@ -81,16 +109,40 @@ ruleTester.run('no-property-change-update', rule, {
           return { prop: { type: String } };
         }
         update() {
+          super.update();
           this.prop = 'foo';
         }
       }`,
       errors: [
         {
           messageId: 'propertyChange',
-          line: 6,
+          line: 7,
           column: 11
         }
       ]
+    },
+    {
+      code: `class Foo extends SubClass {
+        static get properties() {
+          return { prop: { type: String } };
+        }
+        update() {
+          super.update();
+          this.prop = 'foo';
+        }
+      }`,
+      errors: [
+        {
+          messageId: 'propertyChange',
+          line: 7,
+          column: 11
+        }
+      ],
+      settings: {
+        lit: {
+          elementBaseClasses: ['SubClass']
+        }
+      }
     },
     {
       code: `const x = class extends LitElement {
@@ -98,9 +150,31 @@ ruleTester.run('no-property-change-update', rule, {
           return { prop: { type: String } };
         }
         update() {
+          super.update();
           this.prop = 'foo';
         }
       }`,
+      errors: [
+        {
+          messageId: 'propertyChange',
+          line: 7,
+          column: 11
+        }
+      ]
+    },
+    {
+      code: `class Foo extends LitElement {
+        @property({ type: String })
+        prop = 'foo';
+        update() {
+          super.update();
+          this.prop = 'bar';
+        }
+      }`,
+      languageOptions: {
+        parser,
+        parserOptions
+      },
       errors: [
         {
           messageId: 'propertyChange',
@@ -110,73 +184,106 @@ ruleTester.run('no-property-change-update', rule, {
       ]
     },
     {
-      parser,
-      parserOptions,
       code: `class Foo extends LitElement {
         @property({ type: String })
-        prop = 'foo';
+        accessor prop = 'foo';
         update() {
+          super.update();
           this.prop = 'bar';
         }
       }`,
+      languageOptions: {
+        parser,
+        parserOptions
+      },
       errors: [
         {
           messageId: 'propertyChange',
-          line: 5,
+          line: 6,
           column: 11
         }
       ]
     },
     {
-      parser,
-      parserOptions,
       code: `class Foo extends LitElement {
         @internalProperty()
         prop = 'foo';
         update() {
+          super.update();
           this.prop = 'bar';
         }
       }`,
+      languageOptions: {
+        parser,
+        parserOptions
+      },
       errors: [
         {
           messageId: 'propertyChange',
-          line: 5,
+          line: 6,
           column: 11
         }
       ]
     },
     {
-      parser,
-      parserOptions,
       code: `class Foo extends LitElement {
         @property()
         prop = 'foo';
         update() {
+          super.update();
           this.prop = 'bar';
         }
       }`,
+      languageOptions: {
+        parser,
+        parserOptions
+      },
       errors: [
         {
           messageId: 'propertyChange',
-          line: 5,
+          line: 6,
           column: 11
         }
       ]
     },
     {
-      parser,
-      parserOptions,
       code: `class Foo extends LitElement {
         @state()
         prop = 'foo';
         update() {
+          super.update();
           this.prop = 'bar';
         }
       }`,
+      languageOptions: {
+        parser,
+        parserOptions
+      },
       errors: [
         {
           messageId: 'propertyChange',
-          line: 5,
+          line: 6,
+          column: 11
+        }
+      ]
+    },
+    {
+      code: `class Foo extends LitElement {
+        @state()
+        accessor prop = 'foo';
+        update() {
+          super.update();
+          this.prop = 'bar';
+        }
+      }`,
+      languageOptions: {
+        parser,
+        parserOptions
+      },
+      errors: [
+        {
+          messageId: 'propertyChange',
+          line: 6,
           column: 11
         }
       ]
@@ -187,13 +294,37 @@ ruleTester.run('no-property-change-update', rule, {
           return { prop: { type: String } };
         }
         update(change) {
+          super.update();
           this.prop = 'foo';
         }
       }`,
       errors: [
         {
           messageId: 'propertyChange',
-          line: 6,
+          line: 7,
+          column: 11
+        }
+      ]
+    },
+    {
+      code: `@customElement('foo')
+      class Foo extends FooElement {
+        static get properties() {
+          return { prop: { type: String } };
+        }
+        update(change) {
+          super.update();
+          this.prop = 'foo';
+        }
+      }`,
+      languageOptions: {
+        parser,
+        parserOptions
+      },
+      errors: [
+        {
+          messageId: 'propertyChange',
+          line: 8,
           column: 11
         }
       ]
