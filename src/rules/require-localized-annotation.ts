@@ -5,24 +5,21 @@
 
 import {Rule} from 'eslint';
 import * as ESTree from 'estree';
-import {findVariableInScope, isLitClass} from '../util.js';
+import {type DecoratedNode, findVariableInScope, isLitClass} from '../util.js';
 
 function classHasLocalizedDecorator(
   node: ESTree.Class,
   localizedName: string | null
 ): boolean {
-  const decorators = (node as ESTree.Class & {decorators?: ESTree.Node[]})
-    .decorators;
+  const {decorators} = node as DecoratedNode;
 
   if (!decorators) {
     return false;
   }
 
   for (const decorator of decorators) {
-    const dec = decorator as ESTree.Node & {expression?: ESTree.Node};
-    const expr = dec.expression;
+    const expr = decorator.expression;
     if (
-      expr &&
       expr.type === 'CallExpression' &&
       expr.callee.type === 'Identifier' &&
       expr.callee.name === localizedName
