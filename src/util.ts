@@ -434,8 +434,7 @@ export function toKebabCase(camelCaseStr: string): string {
 export function getElementBaseClasses(context: Rule.RuleContext): Set<string> {
   const bases = new Set<string>(['LitElement']);
   const settings = context.settings.lit as
-    | {elementBaseClasses?: string[]}
-    | undefined;
+    {elementBaseClasses?: string[]} | undefined;
 
   if (Array.isArray(settings?.elementBaseClasses)) {
     const configuredBases = settings.elementBaseClasses;

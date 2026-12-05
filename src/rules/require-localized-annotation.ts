@@ -33,12 +33,9 @@ export const rule: Rule.RuleModule = {
     let litLocalizeImportNode: ESTree.ImportDeclaration | null = null;
     const reportedClasses = new Set<ESTree.Node>();
 
-    function classHasLocalizedDecorator(
-      node: ESTree.Class
-    ): boolean {
-      const decorators = (
-        node as ESTree.Class & {decorators?: ESTree.Node[]}
-      ).decorators;
+    function classHasLocalizedDecorator(node: ESTree.Class): boolean {
+      const decorators = (node as ESTree.Class & {decorators?: ESTree.Node[]})
+        .decorators;
 
       if (!decorators) {
         return false;
@@ -179,10 +176,7 @@ export const rule: Rule.RuleModule = {
                     );
                   } else {
                     fixes.push(
-                      fixer.insertTextBefore(
-                        insertTarget,
-                        '@localized() '
-                      )
+                      fixer.insertTextBefore(insertTarget, '@localized() ')
                     );
                   }
 

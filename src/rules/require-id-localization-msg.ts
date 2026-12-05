@@ -72,8 +72,8 @@ export const rule: Rule.RuleModule = {
             variable.defs.some(
               (d) =>
                 d.type === 'ImportBinding' &&
-                (d.parent as ESTree.ImportDeclaration).source.value ===
-                  '@lit/localize'
+                d.parent.type === 'ImportDeclaration' &&
+                d.parent.source.value === '@lit/localize'
             )
           ) {
             const hasId =
