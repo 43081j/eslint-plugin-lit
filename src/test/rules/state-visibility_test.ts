@@ -151,7 +151,8 @@ ruleTester.run('state-visibility', rule, {
         {
           line: 4,
           column: 13,
-          messageId: 'notPrivateOrProtected'
+          messageId: 'notPrivateOrProtected',
+          data: {name: 'fooState', private: '^__', protected: '^_'}
         }
       ]
     },
@@ -168,7 +169,8 @@ ruleTester.run('state-visibility', rule, {
         {
           line: 4,
           column: 13,
-          messageId: 'notPrivate'
+          messageId: 'notPrivate',
+          data: {name: 'fooState', private: '^__'}
         }
       ]
     },
@@ -185,7 +187,8 @@ ruleTester.run('state-visibility', rule, {
         {
           line: 4,
           column: 13,
-          messageId: 'notProtected'
+          messageId: 'notProtected',
+          data: {name: 'fooState', protected: '^_'}
         }
       ]
     },
@@ -202,7 +205,8 @@ ruleTester.run('state-visibility', rule, {
         {
           line: 4,
           column: 13,
-          messageId: 'notPrivate'
+          messageId: 'notPrivate',
+          data: {name: '__fooState', private: '^#'}
         }
       ]
     },
@@ -220,7 +224,8 @@ ruleTester.run('state-visibility', rule, {
         {
           line: 3,
           column: 9,
-          messageId: 'notPrivateOrProtected'
+          messageId: 'notPrivateOrProtected',
+          data: {name: 'fooState', private: '^__', protected: '^_'}
         }
       ]
     },
@@ -238,7 +243,8 @@ ruleTester.run('state-visibility', rule, {
         {
           line: 3,
           column: 18,
-          messageId: 'notPrivateOrProtected'
+          messageId: 'notPrivateOrProtected',
+          data: {name: 'fooState', private: '^__', protected: '^_'}
         }
       ]
     },
@@ -255,7 +261,8 @@ ruleTester.run('state-visibility', rule, {
         {
           line: 3,
           column: 17,
-          messageId: 'notPrivateOrProtected'
+          messageId: 'notPrivateOrProtected',
+          data: {name: 'fooState', private: '^__', protected: '^_'}
         }
       ]
     }

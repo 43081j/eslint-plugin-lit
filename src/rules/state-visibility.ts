@@ -30,9 +30,15 @@ export const rule: Rule.RuleModule = {
       }
     ],
     messages: {
-      notPrivateOrProtected: 'State should be private or protected',
-      notPrivate: 'State should be private',
-      notProtected: 'State should be protected'
+      notPrivateOrProtected:
+        'Reactive state "{{name}}" is internal and should be named as ' +
+        'private (matching "{{private}}") or protected (matching "{{protected}}")',
+      notPrivate:
+        'Reactive state "{{name}}" is internal and should be named as ' +
+        'private (matching "{{private}}")',
+      notProtected:
+        'Reactive state "{{name}}" is internal and should be named as ' +
+        'protected (matching "{{protected}}")'
     },
     defaultOptions: [{}]
   },
@@ -89,7 +95,12 @@ export const rule: Rule.RuleModule = {
             if (!validPropertyName) {
               context.report({
                 node: propConfig.key,
-                messageId: getMessageKey(privateRegex, protectedRegex)
+                messageId: getMessageKey(privateRegex, protectedRegex),
+                data: {
+                  name: prop,
+                  private: config.private ?? '',
+                  protected: config.protected ?? ''
+                }
               });
             }
           }
