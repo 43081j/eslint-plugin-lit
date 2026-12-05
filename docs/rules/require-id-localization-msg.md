@@ -30,30 +30,32 @@ msg('Hello World', {id: 'hello'});
 
 ## Options
 
-### `onlyForTemplateLiterals`
+### `onlyForHtmlTemplates`
 
 If set to `true`, the rule will only require an `id` when the first argument of
-`msg()` is a template literal. String literals will be ignored.
+`msg()` is an `html` tagged template. HTML minifiers only rewrite `html`
+templates, so other messages keep IDs matching the extracted ones.
 
 Default: `false`
 
-Examples of **correct** code with `{"onlyForTemplateLiterals": true}`:
+Examples of **correct** code with `{"onlyForHtmlTemplates": true}`:
 
 ```ts
 import {msg, str} from '@lit/localize';
+import {html} from 'lit';
 
 msg('Hello World');
-msg(`Hello ${name}`, {id: 'hello'});
-msg(str`Hello ${name}`, {id: 'hello'});
+msg(str`Hello ${name}`);
+msg(html`<b>Hello</b>`, {id: 'hello'});
 ```
 
-Examples of **incorrect** code with `{"onlyForTemplateLiterals": true}`:
+Examples of **incorrect** code with `{"onlyForHtmlTemplates": true}`:
 
 ```ts
-import {msg, str} from '@lit/localize';
+import {msg} from '@lit/localize';
+import {html} from 'lit';
 
-msg(`Hello ${name}`);
-msg(str`Hello ${name}`);
+msg(html`<b>Hello</b>`);
 ```
 
 ## When Not To Use It

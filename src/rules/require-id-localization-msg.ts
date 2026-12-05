@@ -23,14 +23,14 @@ export const rule: Rule.RuleModule = {
       {
         type: 'object',
         properties: {
-          onlyForTemplateLiterals: {type: 'boolean'}
+          onlyForHtmlTemplates: {type: 'boolean'}
         },
         additionalProperties: false
       }
     ],
     defaultOptions: [
       {
-        onlyForTemplateLiterals: false
+        onlyForHtmlTemplates: false
       }
     ],
     messages: {
@@ -86,14 +86,17 @@ export const rule: Rule.RuleModule = {
                   prop.key.name === 'id'
               );
 
-            const onlyForTemplateLiterals =
-              context.options[0]?.onlyForTemplateLiterals ?? false;
+            const onlyForHtmlTemplates =
+              context.options[0]?.onlyForHtmlTemplates ?? false;
+            const firstArg = node.arguments[0];
 
             if (
-              onlyForTemplateLiterals &&
-              node.arguments.length >= 1 &&
-              node.arguments[0].type !== 'TemplateLiteral' &&
-              node.arguments[0].type !== 'TaggedTemplateExpression'
+              onlyForHtmlTemplates &&
+              !(
+                firstArg?.type === 'TaggedTemplateExpression' &&
+                firstArg.tag.type === 'Identifier' &&
+                firstArg.tag.name === 'html'
+              )
             ) {
               return;
             }

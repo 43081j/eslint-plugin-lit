@@ -41,12 +41,28 @@ ruleTester.run('require-id-localization-msg', rule, {
     {
       code: `import {msg} from '@lit/localize';
       msg('foo');`,
-      options: [{onlyForTemplateLiterals: true}]
+      options: [{onlyForHtmlTemplates: true}]
     },
     {
       code: `import {msg} from '@lit/localize';
-      msg(\`hello\`, {id: 'hello'});`,
-      options: [{onlyForTemplateLiterals: true}]
+      msg(\`hello\`);`,
+      options: [{onlyForHtmlTemplates: true}]
+    },
+    {
+      code: `import {msg, str} from '@lit/localize';
+      msg(str\`hello \${name}\`);`,
+      options: [{onlyForHtmlTemplates: true}]
+    },
+    {
+      code: `import {msg} from '@lit/localize';
+      msg();`,
+      options: [{onlyForHtmlTemplates: true}]
+    },
+    {
+      code: `import {msg} from '@lit/localize';
+      import {html} from 'lit';
+      msg(html\`<b>hello</b>\`, {id: 'hello'});`,
+      options: [{onlyForHtmlTemplates: true}]
     }
   ],
 
@@ -111,12 +127,13 @@ ruleTester.run('require-id-localization-msg', rule, {
       ]
     },
     {
-      code: `import {msg, str} from '@lit/localize';
-      msg(str\`hello\`);`,
-      options: [{onlyForTemplateLiterals: true}],
+      code: `import {msg} from '@lit/localize';
+      import {html} from 'lit';
+      msg(html\`<b>hello</b>\`);`,
+      options: [{onlyForHtmlTemplates: true}],
       errors: [
         {
-          line: 2,
+          line: 3,
           column: 7,
           messageId: 'missingId'
         }
