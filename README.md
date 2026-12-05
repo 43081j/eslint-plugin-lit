@@ -110,6 +110,7 @@ If you want more fine-grained configuration, you can instead add a snippet like 
 - [lit/prefer-query-decorators](docs/rules/prefer-query-decorators.md)
 - [lit/prefer-static-styles](docs/rules/prefer-static-styles.md)
 - [lit/quoted-expressions](docs/rules/quoted-expressions.md)
+- [lit/state-visibility](docs/rules/state-visibility.md)
 - [lit/value-after-constraints](docs/rules/value-after-constraints.md)
 
 ## Shareable configurations
