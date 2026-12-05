@@ -3,9 +3,10 @@
  * @author Julien Pradelle <https://github.com/jpradelle>
  */
 
-import {rule} from '../../rules/private-states.js';
+import {rule} from '../../rules/state-visibility.js';
 import {RuleTester} from 'eslint';
 import parser from '@babel/eslint-parser';
+import {parser as tsParser} from 'typescript-eslint';
 
 const ruleTester = new RuleTester({
   languageOptions: {
@@ -30,7 +31,7 @@ const stdOptions = [
   }
 ];
 
-ruleTester.run('private-states', rule, {
+ruleTester.run('state-visibility', rule, {
   valid: [
     'class Foo {}',
     {
@@ -107,6 +108,31 @@ ruleTester.run('private-states', rule, {
       languageOptions: {
         parser,
         parserOptions
+      }
+    },
+    {
+      code: `class Foo extends LitElement {
+        @state()
+        #fooState = 'foo';
+        @state()
+        accessor #barState = 'bar';
+      }`,
+      options: stdOptions,
+      languageOptions: {
+        parser,
+        parserOptions
+      }
+    },
+    {
+      code: `class Foo extends LitElement {
+        @state()
+        private __fooState = 'foo';
+        @state()
+        protected _barState = 'bar';
+      }`,
+      options: stdOptions,
+      languageOptions: {
+        parser: tsParser
       }
     }
   ],
@@ -212,6 +238,23 @@ ruleTester.run('private-states', rule, {
         {
           line: 3,
           column: 18,
+          messageId: 'notPrivateOrProtected'
+        }
+      ]
+    },
+    {
+      code: `class Foo extends LitElement {
+        @state()
+        private fooState = 'foo';
+      }`,
+      options: stdOptions,
+      languageOptions: {
+        parser: tsParser
+      },
+      errors: [
+        {
+          line: 3,
+          column: 17,
           messageId: 'notPrivateOrProtected'
         }
       ]

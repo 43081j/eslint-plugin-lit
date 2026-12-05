@@ -1,4 +1,4 @@
-# Enforces private or protected visibility of reactive states (private-states)
+# Enforces private or protected visibility of reactive states (state-visibility)
 
 By definition:
 
@@ -17,6 +17,11 @@ underscores) and `protected` properties prefixed with `_` (one underscore).
 This rule enforces that all state properties defined in components are either
 private, protected, or restricted to one of the two.
 By default, it enforces nothing.
+
+Native private fields (`#foo`) are truly private and are always allowed.
+
+TypeScript's `private` and `protected` modifiers only exist in the type system,
+so state using them must still follow the naming convention.
 
 ## Options
 
@@ -40,6 +45,11 @@ class Foo extends LitElement {
   @state()
   accessor fooState;
 }
+
+class Foo extends LitElement {
+  @state()
+  private fooState;
+}
 ```
 
 The following patterns are not errors with `{ "private": "^__" }` specified:
@@ -56,6 +66,11 @@ class Foo extends LitElement {
 class Foo extends LitElement {
   @state()
   accessor __privateState = 'foo';
+}
+
+class Foo extends LitElement {
+  @state()
+  accessor #privateState = 'foo';
 }
 ```
 
