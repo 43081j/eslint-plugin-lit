@@ -44,6 +44,25 @@ ruleTester.run('boolean-property-default-false', rule, {
     }`,
     `class Foo extends LitElement {
       static properties = {
+        boolProp: { type: Boolean, attribute: false }
+      };
+      constructor() {
+        super();
+        this.boolProp = true;
+      }
+    }`,
+    {
+      code: `class Foo extends LitElement {
+        @property({type: Boolean, attribute: false})
+        accessor boolProp = true;
+      }`,
+      languageOptions: {
+        parser,
+        parserOptions
+      }
+    },
+    `class Foo extends LitElement {
+      static properties = {
         strProp: { type: String }
       };
       constructor() {

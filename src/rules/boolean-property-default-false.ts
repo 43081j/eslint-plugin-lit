@@ -32,7 +32,7 @@ export const rule: Rule.RuleModule = {
           const propertyMap = getPropertyMap(node);
 
           for (const propConfig of propertyMap.values()) {
-            if (propConfig.state) {
+            if (propConfig.state || !propConfig.attribute) {
               continue;
             }
 
