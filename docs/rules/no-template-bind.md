@@ -4,7 +4,7 @@ Binding functions inside templates will result in them
 being created every time a render occurs, resulting in performance
 loss.
 
-Instead, you should do something like so:
+Instead, pass a method directly:
 
 ```ts
 class MyElement extends LitElement {
@@ -16,23 +16,24 @@ class MyElement extends LitElement {
 }
 ```
 
-As LitElement will automatically bind event listeners to the correct context, or:
+Lit automatically binds event listeners (`@event`) to the host element.
+Other bindings (e.g. properties) are not bound, so the method should be
+bound beforehand, such as in the constructor:
 
 ```ts
 class MyElement extends LitElement {
-  constructor () {
+  constructor() {
     super();
-    this.someFunc = this.someFunc.bind(this);
-  }
-  
-  render() {
-    return html`<x-foo .funcProp=${this.someFunc}>`;
+    this._someFunc = this._someFunc.bind(this);
   }
 
-  someFunc() { ... }
+  render() {
+    return html`<x-foo .funcProp=${this._someFunc}>`;
+  }
+
+  _someFunc() { ... }
 }
 ```
-
 
 ## Rule Details
 

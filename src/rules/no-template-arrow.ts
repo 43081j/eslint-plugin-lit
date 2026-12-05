@@ -20,9 +20,11 @@ export const rule: Rule.RuleModule = {
     schema: [],
     messages: {
       noArrow:
-        'Arrow functions should not be used in templates. ' +
-        'LitElement event bindings are bound automatically, ' + 
-        'otherwise a method/function should be bound outside the render method (e.g. in the constructor) beforehand'
+        'Arrow functions must not be used in templates. ' +
+        'Pass a method directly (e.g. `${this.myMethod}`): lit binds ' +
+        'event listeners to the host automatically, and other bindings ' +
+        'need it bound beforehand (e.g. in the constructor or as an ' +
+        'arrow class field).'
     }
   },
 

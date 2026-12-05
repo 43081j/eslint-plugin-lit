@@ -20,8 +20,11 @@ export const rule: Rule.RuleModule = {
     schema: [],
     messages: {
       noBind:
-        '`.bind` must not be used in templates, ' +
-        'a method should be bound once in the constructor and passed directly like `${this.myMethod}`.'
+        '`.bind` must not be used in templates. ' +
+        'Pass a method directly (e.g. `${this.myMethod}`): lit binds ' +
+        'event listeners to the host automatically, and other bindings ' +
+        'need it bound beforehand (e.g. in the constructor or as an ' +
+        'arrow class field).'
     }
   },
 
