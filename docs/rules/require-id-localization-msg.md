@@ -56,26 +56,6 @@ msg(`Hello ${name}`);
 msg(str`Hello ${name}`);
 ```
 
-### `autoFixWithRandomId`
-
-If set to `true`, the rule will provide an autofix that automatically adds a
-randomly generated `id` (16-character base64 string) to the `options` object of
-`msg()` calls. If the `options` object does not exist, it will be created.
-
-Default: `false`
-
-Example with `{"autoFixWithRandomId": true}`:
-
-```ts
-// Before fix:
-msg('Hello World');
-msg('Hello World', {desc: 'A greeting'});
-
-// After fix:
-msg('Hello World', {id: 'SkbPJwsvMgnaMcQh'});
-msg('Hello World', {desc: 'A greeting', id: 'j/JPPkVetc0vfMHj'});
-```
-
 ## When Not To Use It
 
 If you do not use `@lit/localize` or if you prefer to rely on automatic ID

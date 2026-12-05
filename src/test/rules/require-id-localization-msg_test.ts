@@ -3,12 +3,8 @@
  * @author Julien Pradelle <https://github.com/jpradelle>
  */
 
-import {rule, idGenerator} from '../../rules/require-id-localization-msg.js';
+import {rule} from '../../rules/require-id-localization-msg.js';
 import {RuleTester} from 'eslint';
-
-// Mock idGenerator.generate to produce deterministic IDs for autofix tests
-const MOCK_ID = 'MOCKED_ID';
-idGenerator.generate = () => MOCK_ID;
 
 const ruleTester = new RuleTester({
   languageOptions: {
@@ -118,48 +114,6 @@ ruleTester.run('require-id-localization-msg', rule, {
       code: `import {msg, str} from '@lit/localize';
       msg(str\`hello\`);`,
       options: [{onlyForTemplateLiterals: true}],
-      errors: [
-        {
-          line: 2,
-          column: 7,
-          messageId: 'missingId'
-        }
-      ]
-    },
-    {
-      code: `import {msg} from '@lit/localize';
-      msg('foo');`,
-      options: [{autoFixWithRandomId: true}],
-      output: `import {msg} from '@lit/localize';
-      msg('foo', {id: '${MOCK_ID}'});`,
-      errors: [
-        {
-          line: 2,
-          column: 7,
-          messageId: 'missingId'
-        }
-      ]
-    },
-    {
-      code: `import {msg} from '@lit/localize';
-      msg('foo', {});`,
-      options: [{autoFixWithRandomId: true}],
-      output: `import {msg} from '@lit/localize';
-      msg('foo', {id: '${MOCK_ID}'});`,
-      errors: [
-        {
-          line: 2,
-          column: 7,
-          messageId: 'missingId'
-        }
-      ]
-    },
-    {
-      code: `import {msg} from '@lit/localize';
-      msg('foo', {desc: 'bar'});`,
-      options: [{autoFixWithRandomId: true}],
-      output: `import {msg} from '@lit/localize';
-      msg('foo', {desc: 'bar', id: '${MOCK_ID}'});`,
       errors: [
         {
           line: 2,

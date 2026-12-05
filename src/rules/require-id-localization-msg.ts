@@ -5,14 +5,7 @@
 
 import {Rule} from 'eslint';
 import * as ESTree from 'estree';
-import crypto from 'crypto';
 import {findVariableInScope} from '../util.js';
-
-export const idGenerator = {
-  generate(): string {
-    return crypto.randomBytes(12).toString('base64');
-  }
-};
 
 //------------------------------------------------------------------------------
 // Rule Definition
@@ -26,21 +19,18 @@ export const rule: Rule.RuleModule = {
       recommended: false,
       url: 'https://github.com/43081j/eslint-plugin-lit/blob/master/docs/rules/require-id-localization-msg.md'
     },
-    fixable: 'code',
     schema: [
       {
         type: 'object',
         properties: {
-          onlyForTemplateLiterals: {type: 'boolean'},
-          autoFixWithRandomId: {type: 'boolean'}
+          onlyForTemplateLiterals: {type: 'boolean'}
         },
         additionalProperties: false
       }
     ],
     defaultOptions: [
       {
-        onlyForTemplateLiterals: false,
-        autoFixWithRandomId: false
+        onlyForTemplateLiterals: false
       }
     ],
     messages: {
@@ -109,41 +99,9 @@ export const rule: Rule.RuleModule = {
             }
 
             if (!hasId) {
-              const autoFixWithRandomId =
-                context.options[0]?.autoFixWithRandomId ?? false;
-
               context.report({
                 node,
-                messageId: 'missingId',
-                fix: autoFixWithRandomId
-                  ? (fixer) => {
-                    const randomId = idGenerator.generate();
-                    const idProperty = `id: '${randomId}'`;
-
-                    if (
-                      node.arguments.length >= 2 &&
-                      node.arguments[1].type === 'ObjectExpression'
-                    ) {
-                      const obj = node.arguments[1];
-                      const lastProp =
-                        obj.properties[obj.properties.length - 1];
-                      if (lastProp) {
-                        return fixer.insertTextAfter(
-                          lastProp,
-                          `, ${idProperty}`
-                        );
-                      } else {
-                        return fixer.replaceText(obj, `{${idProperty}}`);
-                      }
-                    } else {
-                      const firstArg = node.arguments[0];
-                      return fixer.insertTextAfter(
-                        firstArg,
-                        `, {${idProperty}}`
-                      );
-                    }
-                  }
-                  : null
+                messageId: 'missingId'
               });
             }
           }
