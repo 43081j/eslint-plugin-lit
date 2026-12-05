@@ -90,8 +90,20 @@ export const rule: Rule.RuleModule = {
      * @param {Rule.Node} node Node entered
      * @return {void}
      */
-    function assignmentFound(node: Rule.Node): void {
-      if (!inRender || !node.parent) {
+    function assignmentFound(
+      node: ESTree.MemberExpression & Rule.NodeParentExtension
+    ): void {
+      if (!inRender) {
+        return;
+      }
+
+      let root: ESTree.Node = node;
+
+      while (root.type === 'MemberExpression') {
+        root = root.object;
+      }
+
+      if (root.type !== 'ThisExpression') {
         return;
       }
 
@@ -111,8 +123,8 @@ export const rule: Rule.RuleModule = {
       MethodDefinition: (node: ESTree.Node): void =>
         methodEnter(node as ESTree.MethodDefinition),
       'MethodDefinition:exit': methodExit,
-      'AssignmentExpression > .left:has(ThisExpression)': (
-        node: Rule.Node
+      'AssignmentExpression > MemberExpression.left': (
+        node: ESTree.MemberExpression & Rule.NodeParentExtension
       ): void => assignmentFound(node)
     };
   }
