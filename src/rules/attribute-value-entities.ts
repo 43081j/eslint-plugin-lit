@@ -34,7 +34,8 @@ export const rule: Rule.RuleModule = {
 
   create(context): Rule.RuleListener {
     const source = context.sourceCode;
-    const disallowedPattern = /([<>]|&(?!(#\d+|[a-z]+);))/;
+    const disallowedPattern =
+      /[<>]|&(?!(?:#(?:\d+|x[\da-f]+)|[a-z][a-z\d]*);)/i;
 
     //----------------------------------------------------------------------
     // Helpers
