@@ -29,6 +29,11 @@ ruleTester.run('attribute-value-entities', rule, {
     'html`<x-foo attr="bar"></x-foo>`',
     'html`<x-foo attr="bar&amp;baz"></x-foo>`',
     'html`<x-foo attr="bar&#52;baz"></x-foo>`',
+    'html`<x-foo attr="bar&#x4a;baz"></x-foo>`',
+    'html`<x-foo attr="bar&#X4A;baz"></x-foo>`',
+    'html`<x-foo attr="bar&Auml;baz"></x-foo>`',
+    'html`<x-foo attr="bar&frac12;baz"></x-foo>`',
+    'html`<x-foo attr="bar&sup2;baz"></x-foo>`',
     'html`<x-foo attr="bar&gt;baz"></x-foo>`',
     "html`<x-foo attr=${'>'}></x-foo>`",
     'html`<x-foo attr="()"></x-foo>`',
@@ -88,6 +93,10 @@ ruleTester.run('attribute-value-entities', rule, {
           column: 13
         }
       ]
-    }
+    },
+    ...['&#x;', '&#x4g;', '&#X4A', '&amp', '&1abc;'].map((value) => ({
+      code: `html\`<x-foo attr="${value}"></x-foo>\``,
+      errors: [{messageId: 'unencoded', line: 1, column: 13}]
+    }))
   ]
 });
