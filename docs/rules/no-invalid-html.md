@@ -12,6 +12,7 @@ The following patterns are considered warnings:
 ```ts
 html`<x-foo />`;
 html`<x-foo invalid"attribute></x-foo>`;
+html`</div>`;
 ```
 
 The following patterns are not warnings:
