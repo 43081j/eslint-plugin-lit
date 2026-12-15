@@ -33,10 +33,100 @@ ruleTester.run('no-invalid-html', rule, {
     'html`<hr />`',
     'html`<a href="/?abc=${v}">Test</a>`',
     'html`<a some-dashed-name=${v}>Test</a>`',
-    'html`<a @some-event=${v}>Test</a>`'
+    'html`<a @some-event=${v}>Test</a>`',
+    'html`<DIV><SPAN>Text</span></Div>`',
+    'html`<div>${html`<span>Text</span>`}</div>`',
+    'html`<div><!-- </missing> --><span title="</missing>"></span></div>`',
+    'html`<script>const text = "</missing>";</script><style>p::after { content: "</missing>"; }</style>`',
+    'html`<svg><linearGradient></linearGradient><foreignObject><div></div></foreignObject></svg>`',
+    'html`<x-${part}></x-${part}>`',
+    'html`<x-${part}></x-foo>`',
+    'html`<ul><li>First<li>Second</ul>`',
+    'html`<table><tr><td>Cell</td></tr></tbody></table>`',
+    'html`<!doctype html><html></head><body></body></html>`',
+    'html`<!doctype html><html><head></head></body></html>`'
   ],
 
   invalid: [
+    {
+      code: 'html`\n  </div>\n`',
+      errors: [
+        {
+          messageId: 'parseError',
+          data: {err: 'end-tag-without-matching-open-element'},
+          line: 2,
+          column: 3,
+          endColumn: 9
+        }
+      ]
+    },
+    {
+      code: 'html`</html></html>`',
+      errors: [
+        {
+          messageId: 'parseError',
+          data: {err: 'end-tag-without-matching-open-element'},
+          line: 1,
+          column: 6,
+          endColumn: 13
+        },
+        {
+          messageId: 'parseError',
+          data: {err: 'end-tag-without-matching-open-element'},
+          line: 1,
+          column: 13,
+          endColumn: 20
+        }
+      ]
+    },
+    {
+      code: 'html`<div><span></p></span></div>`',
+      errors: [
+        {
+          messageId: 'parseError',
+          data: {err: 'end-tag-without-matching-open-element'},
+          line: 1,
+          column: 17,
+          endColumn: 21
+        }
+      ]
+    },
+    {
+      code: 'html`<x-${part}></div></x-${part}>`',
+      errors: [
+        {
+          messageId: 'parseError',
+          data: {err: 'end-tag-without-matching-open-element'},
+          line: 1,
+          column: 17,
+          endColumn: 23
+        }
+      ]
+    },
+    {
+      code: 'html`<div>${html`<span>${value}</oops></span>`}</div>`',
+      errors: [
+        {
+          messageId: 'parseError',
+          data: {err: 'end-tag-without-matching-open-element'},
+          line: 1,
+          column: 32,
+          endColumn: 39
+        }
+      ]
+    },
+    {
+      code: 'html`<!doctype html><html><head></div></head><body></body></html>`',
+      errors: [
+        {
+          messageId: 'parseError',
+          data: {err: 'end-tag-without-matching-open-element'},
+          line: 1,
+          column: 33,
+          endColumn: 39
+        }
+      ]
+    },
     {
       code: 'html`<x-foo />`',
       errors: [

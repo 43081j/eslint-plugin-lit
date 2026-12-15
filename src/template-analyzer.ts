@@ -51,6 +51,61 @@ type ParserOptionsWithError =
     onParseError?: (err: ParseError) => void;
   };
 
+const unmatchedEndTag = parse5.ErrorCodes.endTagWithoutMatchingOpenElement;
+// The tokenizer lowercases attribute and tag names, including placeholders.
+const tagNamePlaceholder = /\{\{__q:\d+__\}\}/;
+
+class TemplateParser extends parse5.Parser<Htmlparser2TreeAdapterMap> {
+  public override onEndTag(token: parse5.Token.TagToken): void {
+    // parse5 recovers from stray end tags without reporting every case. Check
+    // its stack before recovery, which may insert an element for the tag.
+    const optionalDocumentStart =
+      !this.fragmentContext &&
+      (token.tagID === parse5.html.TAG_ID.HTML ||
+        token.tagID === parse5.html.TAG_ID.HEAD ||
+        token.tagID === parse5.html.TAG_ID.BODY);
+    if (
+      !this.currentNotInHTML &&
+      !optionalDocumentStart &&
+      !tagNamePlaceholder.test(token.tagName)
+    ) {
+      const index = this.openElements.indexOfTopmostByName(
+        parse5.html.NS.HTML,
+        token.tagName
+      );
+      // The bottom of a fragment's stack is a synthetic <html> element.
+      const firstElement = this.fragmentContext ? 1 : 0;
+      if (
+        index < firstElement &&
+        !this.hasPossibleDynamicOpener(token.tagName)
+      ) {
+        this._err(token, unmatchedEndTag);
+      }
+    }
+    super.onEndTag(token);
+  }
+
+  private hasPossibleDynamicOpener(tagName: string): boolean {
+    const stack = this.openElements;
+    for (let i = stack.stackTop; i >= 0; i = stack.slotBelow(i)) {
+      const element = stack.items[i];
+      if (this.treeAdapter.isElementNode(element)) {
+        const parts = this.treeAdapter
+          .getTagName(element)
+          .split(tagNamePlaceholder);
+        if (
+          parts.length > 1 &&
+          tagName.startsWith(parts[0]) &&
+          tagName.endsWith(parts[parts.length - 1])
+        ) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+}
+
 const analyzerCache = new WeakMap<
   ESTree.TaggedTemplateExpression,
   TemplateAnalyzer
@@ -93,18 +148,27 @@ export class TemplateAnalyzer {
 
     this.source = templateExpressionToHtml(node);
 
+    const unmatchedEndTagOffsets = new Set<number>();
     const opts: ParserOptionsWithError = {
       treeAdapter: treeAdapter,
       sourceCodeLocationInfo: true,
       onParseError: (err): void => {
+        if (err.code === unmatchedEndTag) {
+          if (unmatchedEndTagOffsets.has(err.startOffset)) {
+            return;
+          }
+          unmatchedEndTagOffsets.add(err.startOffset);
+        }
         (this.errors as ParseError[]).push(err);
       }
     };
 
     if (/<html/i.test(this.source)) {
-      this._ast = parse5.parse(this.source, opts);
+      this._ast = TemplateParser.parse(this.source, opts);
     } else {
-      this._ast = parse5.parseFragment(this.source, opts);
+      const parser = TemplateParser.getFragmentParser(null, opts);
+      parser.tokenizer.write(this.source, true);
+      this._ast = parser.getFragment();
     }
   }
 
