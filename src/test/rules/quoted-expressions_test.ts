@@ -34,6 +34,15 @@ ruleTester.run('quoted-expressions', rule, {
     'html`<x-foo attr="foo ${v} bar"></x-foo>`',
     'html`<x-foo attr="${v} bar"></x-foo>`',
     'html`<p>something with "${v}" here</p>`;',
+    'html`<p>something with foo="${v}" here</p>`',
+    {
+      code: 'html`<p>something with foo=${v} here</p>`',
+      options: ['always']
+    },
+    {
+      code: 'html`<!-- foo=${v} -->`',
+      options: ['always']
+    },
     {
       code: 'html`<p>${expr}</p>`',
       options: ['always']
@@ -168,6 +177,29 @@ ruleTester.run('quoted-expressions', rule, {
           messageId: 'alwaysQuote',
           line: 1,
           column: 29
+        }
+      ]
+    },
+    {
+      code: 'html`<x-foo attr=${v}/bar></x-foo>`',
+      output: null,
+      options: ['always'],
+      errors: [
+        {
+          messageId: 'alwaysQuote',
+          line: 1,
+          column: 20
+        }
+      ]
+    },
+    {
+      code: 'html`<x-foo attr="${v}"attr2="foo"></x-foo>`',
+      output: null,
+      errors: [
+        {
+          messageId: 'neverQuote',
+          line: 1,
+          column: 21
         }
       ]
     }
