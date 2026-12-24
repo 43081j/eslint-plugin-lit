@@ -5,6 +5,7 @@
 
 import {Rule} from 'eslint';
 import * as ESTree from 'estree';
+import {getQuasiSourceOffset} from '../util.js';
 
 //------------------------------------------------------------------------------
 // Rule Definition
@@ -44,7 +45,13 @@ export const rule: Rule.RuleModule = {
               for (const match of results) {
                 if (match.index !== undefined) {
                   const rangeStart =
-                    quasi.range[0] + 1 + match.index + match[1].length;
+                    quasi.range[0] +
+                    1 +
+                    getQuasiSourceOffset(
+                      quasi,
+                      match.index + match[1].length,
+                      source
+                    );
                   const rangeEnd = rangeStart + match[2].length;
                   const start = source.getLocFromIndex(rangeStart);
                   const end = source.getLocFromIndex(rangeEnd);

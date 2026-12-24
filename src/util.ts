@@ -1,5 +1,5 @@
 import * as ESTree from 'estree';
-import {Rule, Scope} from 'eslint';
+import {Rule, Scope, SourceCode} from 'eslint';
 import {type Htmlparser2TreeAdapterMap} from 'parse5-htmlparser2-tree-adapter';
 
 export type Parse5Node = Htmlparser2TreeAdapterMap['node'];
@@ -420,6 +420,32 @@ export function getExpressionPlaceholder(
     return `"{{__Q:${i}__}}"`;
   }
   return `{{__Q:${i}__}}`;
+}
+
+/**
+ * Converts an offset in the raw value of a quasi into an offset in its source
+ * text. Parsers may turn `\r\n` into `\n` in the raw value.
+ *
+ * @param {ESTree.TemplateElement} quasi Quasi the offset belongs to
+ * @param {number} offset Offset in the raw value
+ * @param {SourceCode} source ESLint source code object
+ * @return {number}
+ */
+export function getQuasiSourceOffset(
+  quasi: ESTree.TemplateElement,
+  offset: number,
+  source: SourceCode
+): number {
+  const text = source.text.slice(quasi.range![0] + 1, quasi.range![1]);
+  let result = 0;
+
+  for (let i = 0; i < offset; i++) {
+    const isCrlf =
+      quasi.value.raw[i] === '\n' && text.startsWith('\r\n', result);
+    result += isCrlf ? 2 : 1;
+  }
+
+  return result;
 }
 
 /**

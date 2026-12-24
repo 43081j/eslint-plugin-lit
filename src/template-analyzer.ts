@@ -8,6 +8,7 @@ import {
 import {
   templateExpressionToHtml,
   getExpressionPlaceholder,
+  getQuasiSourceOffset,
   type Parse5Node,
   type Parse5Document,
   type Parse5DocumentFragment,
@@ -261,27 +262,35 @@ export class TemplateAnalyzer {
       const expr = this._node.quasi.expressions[i];
       const nextQuasi = this._node.quasi.quasis[i + 1];
 
+      // If there's no range, something's really messed up so just fall back
+      // to the template literal's location
+      if (!quasi.range) {
+        return this._node.quasi.loc ?? null;
+      }
+
+      const quasiOffset = currentOffset;
+      const getLineBreakCorrection = (offset: number): number =>
+        getQuasiSourceOffset(quasi, offset, source) - offset;
+
       currentOffset += quasi.value.raw.length;
 
       // If we haven't already found the quasi containing the start offset
       // and this quasi ends after it, set the start offset's correction
       // value and leave it from now on.
       if (!startCorrected && loc.startOffset < currentOffset) {
-        startCorrection = endCorrection;
+        startCorrection =
+          endCorrection + getLineBreakCorrection(loc.startOffset - quasiOffset);
         startCorrected = true;
       }
 
       // If the location ends before this point, it must fit entirely in
       // this quasi and the quasis before it, so we don't care about the rest
       if (loc.endOffset < currentOffset) {
+        endCorrection += getLineBreakCorrection(loc.endOffset - quasiOffset);
         break;
       }
 
-      // If there's no range, something's really messed up so just fall back
-      // to the template literal's location
-      if (!quasi.range) {
-        return this._node.quasi.loc ?? null;
-      }
+      endCorrection += getLineBreakCorrection(quasi.value.raw.length);
 
       if (expr) {
         const placeholder = getExpressionPlaceholder(this._node, quasi);
