@@ -92,6 +92,22 @@ ruleTester.run('no-invalid-escape-sequences', rule, {
           endColumn: 21
         }
       ]
+    },
+    {
+      code: 'html`\r\nfoo\r\n\\3c bar`',
+      output: 'html`\r\nfoo\r\n\\\\3c bar`',
+      languageOptions: {
+        parserOptions: {ecmaVersion: 2018}
+      },
+      errors: [
+        {
+          messageId: 'invalid',
+          line: 3,
+          column: 1,
+          endLine: 3,
+          endColumn: 3
+        }
+      ]
     }
   ]
 });
