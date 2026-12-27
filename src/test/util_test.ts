@@ -1,6 +1,6 @@
 import * as util from '../util.js';
 import * as ESTree from 'estree';
-import {Scope} from 'eslint';
+import {Scope, SourceCode} from 'eslint';
 import {expect} from 'chai';
 
 describe('util', () => {
@@ -539,6 +539,55 @@ describe('util', () => {
 
       const result = util.findVariableInScope('msg', childScope);
       expect(result).to.equal(childVariable);
+    });
+  });
+
+  describe('getQuasiText', () => {
+    const createSource = (text: string): SourceCode => ({text}) as SourceCode;
+    const createQuasi = (
+      raw: string,
+      tail: boolean,
+      range?: [number, number]
+    ): ESTree.TemplateElement => ({
+      type: 'TemplateElement',
+      value: {raw, cooked: raw},
+      tail,
+      range
+    });
+
+    it('should exclude the delimiters of a tail quasi', () => {
+      const source = createSource('html`foo`');
+      const quasi = createQuasi('foo', true, [4, 9]);
+
+      expect(util.getQuasiText(quasi, source)).to.equal('foo');
+    });
+
+    it('should exclude the delimiters of a non-tail quasi', () => {
+      const source = createSource('html`foo${bar}baz`');
+      const quasi = createQuasi('foo', false, [4, 10]);
+
+      expect(util.getQuasiText(quasi, source)).to.equal('foo');
+    });
+
+    it('should exclude the delimiters of a quasi after an expression', () => {
+      const source = createSource('html`foo${bar}baz`');
+      const quasi = createQuasi('baz', true, [13, 18]);
+
+      expect(util.getQuasiText(quasi, source)).to.equal('baz');
+    });
+
+    it('should retain CRLF line endings', () => {
+      const source = createSource('html`a\r\nb`');
+      const quasi = createQuasi('a\nb', true, [4, 10]);
+
+      expect(util.getQuasiText(quasi, source)).to.equal('a\r\nb');
+    });
+
+    it('should fall back to the raw value when there is no range', () => {
+      const source = createSource('html`foo`');
+      const quasi = createQuasi('foo', true);
+
+      expect(util.getQuasiText(quasi, source)).to.equal('foo');
     });
   });
 });
