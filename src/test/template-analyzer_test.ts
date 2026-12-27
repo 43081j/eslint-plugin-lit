@@ -39,7 +39,7 @@ function parseTemplate(code: string): ParsedTemplate {
   const node = ((ast as ESTree.Program).body[0] as ESTree.ExpressionStatement)
     .expression as ESTree.TaggedTemplateExpression;
 
-  const analyzer = new TemplateAnalyzer(node);
+  const analyzer = new TemplateAnalyzer(node, source);
 
   return {node, analyzer, source};
 }

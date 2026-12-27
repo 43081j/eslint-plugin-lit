@@ -5,7 +5,7 @@
 
 import {Rule} from 'eslint';
 import * as ESTree from 'estree';
-import {getQuasiSourceOffset} from '../util.js';
+import {getQuasiText} from '../util.js';
 
 //------------------------------------------------------------------------------
 // Rule Definition
@@ -40,18 +40,14 @@ export const rule: Rule.RuleModule = {
         ) {
           for (const quasi of node.quasi.quasis) {
             if (quasi.range) {
-              const results = quasi.value.raw.matchAll(escapePattern);
+              const results = getQuasiText(quasi, source).matchAll(
+                escapePattern
+              );
 
               for (const match of results) {
                 if (match.index !== undefined) {
                   const rangeStart =
-                    quasi.range[0] +
-                    1 +
-                    getQuasiSourceOffset(
-                      quasi,
-                      match.index + match[1].length,
-                      source
-                    );
+                    quasi.range[0] + 1 + match.index + match[1].length;
                   const rangeEnd = rangeStart + match[2].length;
                   const start = source.getLocFromIndex(rangeStart);
                   const end = source.getLocFromIndex(rangeEnd);

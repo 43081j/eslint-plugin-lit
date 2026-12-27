@@ -46,7 +46,7 @@ export const rule: Rule.RuleModule = {
           node.tag.type === 'Identifier' &&
           node.tag.name === 'html'
         ) {
-          const analyzer = TemplateAnalyzer.create(node);
+          const analyzer = TemplateAnalyzer.create(node, source);
 
           analyzer.traverse({
             enterElement: (element): void => {

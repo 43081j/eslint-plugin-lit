@@ -83,7 +83,7 @@ export const rule: Rule.RuleModule = {
         node: ESTree.TaggedTemplateExpression
       ): void => {
         if (node.tag.type === 'Identifier' && node.tag.name === 'html') {
-          const analyzer = TemplateAnalyzer.create(node);
+          const analyzer = TemplateAnalyzer.create(node, source);
 
           if (prefer) {
             analyzer.traverse({
