@@ -1,5 +1,5 @@
 import * as ESTree from 'estree';
-import {Rule, Scope} from 'eslint';
+import {Rule, Scope, SourceCode} from 'eslint';
 import {type Htmlparser2TreeAdapterMap} from 'parse5-htmlparser2-tree-adapter';
 
 export type Parse5Node = Htmlparser2TreeAdapterMap['node'];
@@ -433,20 +433,45 @@ export function isExpressionPlaceholder(value: string): boolean {
 }
 
 /**
+ * Retrieves the source text of a quasi accounting for backticks and parens.
+ * Uses `source.text` rather than `quasi.value.raw` to preserve CRLF
+ *
+ * @param {ESTree.TemplateElement} quasi Quasi to retrieve text of
+ * @param {SourceCode} source ESLint source code object
+ * @return {string}
+ */
+export function getQuasiText(
+  quasi: ESTree.TemplateElement,
+  source: SourceCode
+): string {
+  if (!quasi.range) {
+    return quasi.value.raw;
+  }
+
+  // Skip the leading "`" or "}", and the trailing "`" or "${"
+  return source.text.slice(
+    quasi.range[0] + 1,
+    quasi.range[1] - (quasi.tail ? 1 : 2)
+  );
+}
+
+/**
  * Converts a template expression into HTML
  *
  * @param {ESTree.TaggedTemplateExpression} node Node to convert
+ * @param {SourceCode} source ESLint source code object
  * @return {string}
  */
 export function templateExpressionToHtml(
-  node: ESTree.TaggedTemplateExpression
+  node: ESTree.TaggedTemplateExpression,
+  source: SourceCode
 ): string {
   let html = '';
 
   for (let i = 0; i < node.quasi.quasis.length; i++) {
     const quasi = node.quasi.quasis[i];
     const expr = node.quasi.expressions[i];
-    html += quasi.value.raw;
+    html += getQuasiText(quasi, source);
     if (expr) {
       html += getExpressionPlaceholder(node, quasi);
     }

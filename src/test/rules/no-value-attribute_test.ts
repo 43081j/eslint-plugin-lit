@@ -61,6 +61,17 @@ ruleTester.run('no-value-attribute', rule, {
           column: 25
         }
       ]
+    },
+    {
+      code: 'html`\r\n<p title=${a}>\r\n</p>\r\n<input value=${val} />`',
+      output: 'html`\r\n<p title=${a}>\r\n</p>\r\n<input .value=${val} />`',
+      errors: [
+        {
+          messageId: 'preferProperty',
+          line: 4,
+          column: 8
+        }
+      ]
     }
   ]
 });
