@@ -94,6 +94,54 @@ ruleTester.run('no-this-assign-in-render', rule, {
     {
       code: `class Foo extends LitElement {
         render() {
+          this.prop++;
+        }
+      }`,
+      errors: [{messageId: 'noThis', line: 3}]
+    },
+    {
+      code: `class Foo extends LitElement {
+        render() {
+          --this.prop;
+        }
+      }`,
+      errors: [{messageId: 'noThis', line: 3}]
+    },
+    {
+      code: `class Foo extends LitElement {
+        render() {
+          [this.prop] = x;
+        }
+      }`,
+      errors: [{messageId: 'noThis', line: 3}]
+    },
+    {
+      code: `class Foo extends LitElement {
+        render() {
+          [...this.prop] = x;
+        }
+      }`,
+      errors: [{messageId: 'noThis', line: 3}]
+    },
+    {
+      code: `class Foo extends LitElement {
+        render() {
+          [this.prop = 1] = x;
+        }
+      }`,
+      errors: [{messageId: 'noThis', line: 3}]
+    },
+    {
+      code: `class Foo extends LitElement {
+        render() {
+          ({a: this.prop} = x);
+        }
+      }`,
+      errors: [{messageId: 'noThis', line: 3}]
+    },
+    {
+      code: `class Foo extends LitElement {
+        render() {
           this.prop = 'foo';
         }
       }`,

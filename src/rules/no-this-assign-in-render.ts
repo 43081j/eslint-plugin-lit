@@ -125,6 +125,21 @@ export const rule: Rule.RuleModule = {
       'MethodDefinition:exit': methodExit,
       'AssignmentExpression > MemberExpression.left': (
         node: ESTree.MemberExpression & Rule.NodeParentExtension
+      ): void => assignmentFound(node),
+      'UpdateExpression > MemberExpression.argument': (
+        node: ESTree.MemberExpression & Rule.NodeParentExtension
+      ): void => assignmentFound(node),
+      'ArrayPattern > MemberExpression': (
+        node: ESTree.MemberExpression & Rule.NodeParentExtension
+      ): void => assignmentFound(node),
+      'ObjectPattern > Property > MemberExpression.value': (
+        node: ESTree.MemberExpression & Rule.NodeParentExtension
+      ): void => assignmentFound(node),
+      'RestElement > MemberExpression.argument': (
+        node: ESTree.MemberExpression & Rule.NodeParentExtension
+      ): void => assignmentFound(node),
+      'AssignmentPattern > MemberExpression.left': (
+        node: ESTree.MemberExpression & Rule.NodeParentExtension
       ): void => assignmentFound(node)
     };
   }
