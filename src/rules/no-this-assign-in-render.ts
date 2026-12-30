@@ -29,7 +29,7 @@ export const rule: Rule.RuleModule = {
   },
 
   create(context): Rule.RuleListener {
-    let inRender = false;
+    let renderFunction: ESTree.FunctionExpression | undefined;
     let inComponent = false;
 
     /**
@@ -72,7 +72,7 @@ export const rule: Rule.RuleModule = {
         return;
       }
 
-      inRender = true;
+      renderFunction = node.value;
     }
 
     /**
@@ -81,11 +81,11 @@ export const rule: Rule.RuleModule = {
      * @return {void}
      */
     function methodExit(): void {
-      inRender = false;
+      renderFunction = undefined;
     }
 
     /**
-     * Left side of an assignment expr found
+     * Check a possible write to a member of `this`
      *
      * @param {Rule.Node} node Node entered
      * @return {void}
@@ -93,7 +93,10 @@ export const rule: Rule.RuleModule = {
     function assignmentFound(
       node: ESTree.MemberExpression & Rule.NodeParentExtension
     ): void {
-      if (!inRender) {
+      if (
+        !renderFunction ||
+        context.sourceCode.getScope(node).variableScope.block !== renderFunction
+      ) {
         return;
       }
 
@@ -124,6 +127,21 @@ export const rule: Rule.RuleModule = {
         methodEnter(node as ESTree.MethodDefinition),
       'MethodDefinition:exit': methodExit,
       'AssignmentExpression > MemberExpression.left': (
+        node: ESTree.MemberExpression & Rule.NodeParentExtension
+      ): void => assignmentFound(node),
+      'UpdateExpression > MemberExpression.argument': (
+        node: ESTree.MemberExpression & Rule.NodeParentExtension
+      ): void => assignmentFound(node),
+      'ArrayPattern > MemberExpression': (
+        node: ESTree.MemberExpression & Rule.NodeParentExtension
+      ): void => assignmentFound(node),
+      'ObjectPattern > Property > MemberExpression.value': (
+        node: ESTree.MemberExpression & Rule.NodeParentExtension
+      ): void => assignmentFound(node),
+      'RestElement > MemberExpression.argument': (
+        node: ESTree.MemberExpression & Rule.NodeParentExtension
+      ): void => assignmentFound(node),
+      'AssignmentPattern > MemberExpression.left': (
         node: ESTree.MemberExpression & Rule.NodeParentExtension
       ): void => assignmentFound(node)
     };
