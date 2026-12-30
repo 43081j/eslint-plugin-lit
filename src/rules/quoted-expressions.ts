@@ -5,6 +5,8 @@
 
 import {Rule} from 'eslint';
 import * as ESTree from 'estree';
+import {TemplateAnalyzer} from '../template-analyzer.js';
+import {getExpressionPlaceholder} from '../util.js';
 
 //------------------------------------------------------------------------------
 // Rule Definition
@@ -39,6 +41,7 @@ export const rule: Rule.RuleModule = {
     // variables should be defined here
     const alwaysQuote = context.options[0] === 'always';
     const quotePattern = /=(["'])?$/;
+    const valueEndPattern = /^(\s|\/?>)/;
 
     //----------------------------------------------------------------------
     // Helpers
@@ -55,6 +58,14 @@ export const rule: Rule.RuleModule = {
           node.tag.type === 'Identifier' &&
           node.tag.name === 'html'
         ) {
+          const texts: string[] = [];
+          const analyzer = TemplateAnalyzer.create(node);
+
+          analyzer.traverse({
+            enterTextNode: (text): void => void texts.push(text.data),
+            enterCommentNode: (comment): void => void texts.push(comment.data)
+          });
+
           for (let i = 0; i < node.quasi.expressions.length; i++) {
             const expression = node.quasi.expressions[i];
             const previousQuasi = node.quasi.quasis[i];
@@ -63,6 +74,12 @@ export const rule: Rule.RuleModule = {
 
             // don't care about non-attribute bindings
             if (!quoteMatch) {
+              continue;
+            }
+
+            // A `foo=${bar}` in the text of an element is not an attribute
+            const placeholder = getExpressionPlaceholder(node, previousQuasi);
+            if (texts.some((text) => text.includes(placeholder))) {
               continue;
             }
 
@@ -75,7 +92,11 @@ export const rule: Rule.RuleModule = {
                 node: expression,
                 messageId: 'alwaysQuote',
                 fix: (fixer) => {
-                  if (!previousQuasi.range || !nextQuasi.range) {
+                  if (
+                    !previousQuasi.range ||
+                    !nextQuasi.range ||
+                    !valueEndPattern.test(nextQuasi.value.raw)
+                  ) {
                     return [];
                   }
 
@@ -98,7 +119,11 @@ export const rule: Rule.RuleModule = {
                 node: expression,
                 messageId: 'neverQuote',
                 fix: (fixer) => {
-                  if (!previousQuasi.range || !nextQuasi.range) {
+                  if (
+                    !previousQuasi.range ||
+                    !nextQuasi.range ||
+                    !valueEndPattern.test(nextQuasi.value.raw.slice(1))
+                  ) {
                     return [];
                   }
 
