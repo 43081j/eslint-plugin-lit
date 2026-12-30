@@ -34,6 +34,21 @@ const parserOptions = {
 ruleTester.run('no-this-assign-in-render', rule, {
   valid: [
     'const x = 808;',
+    `class Foo extends LitElement {
+        render() {
+          return html\`<button @click=\${() => this.count++}>Add</button>\`;
+        }
+      }`,
+    `class Foo extends LitElement {
+        render() {
+          function reset() {
+            this.count = 0;
+          }
+          const set = function(values) {
+            [this.count] = values;
+          };
+        }
+      }`,
     'class Foo { }',
     `class Foo {
         render() {
@@ -91,6 +106,17 @@ ruleTester.run('no-this-assign-in-render', rule, {
   ],
 
   invalid: [
+    {
+      code: `class Foo extends LitElement {
+        render() {
+          const reset = () => this.count = 0;
+          if (ready) {
+            this.count++;
+          }
+        }
+      }`,
+      errors: [{messageId: 'noThis', line: 5}]
+    },
     {
       code: `class Foo extends LitElement {
         render() {
