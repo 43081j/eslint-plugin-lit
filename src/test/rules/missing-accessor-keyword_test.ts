@@ -6,6 +6,7 @@
 import {rule} from '../../rules/missing-accessor-keyword.js';
 import {RuleTester} from 'eslint';
 import parser from '@babel/eslint-parser';
+import * as tsParser from '@typescript-eslint/parser';
 
 const ruleTester = new RuleTester({
   languageOptions: {
@@ -286,6 +287,116 @@ ruleTester.run('missing-accessor-keyword', rule, {
           elementBaseClasses: ['SubClass']
         }
       }
+    },
+    {
+      code: `class Foo extends LitElement {
+        @property()
+        a?: string;
+
+        @property()
+        b?;
+
+        @property()
+        c?: string | undefined;
+
+        @property()
+        d?: () => void;
+
+        @state()
+        private e?: string;
+      }`,
+      output: `class Foo extends LitElement {
+        @property()
+        accessor a: string | undefined;
+
+        @property()
+        accessor b;
+
+        @property()
+        accessor c: string | undefined;
+
+        @property()
+        accessor d: (() => void) | undefined;
+
+        @state()
+        private accessor e: string | undefined;
+      }`,
+      languageOptions: {
+        parser: tsParser
+      },
+      errors: [
+        {
+          line: 3,
+          column: 9,
+          endLine: 3,
+          endColumn: 10,
+          messageId: 'missingAccessorKeyword',
+          data: {decoratorName: 'property'}
+        },
+        {
+          line: 6,
+          column: 9,
+          endLine: 6,
+          endColumn: 10,
+          messageId: 'missingAccessorKeyword',
+          data: {decoratorName: 'property'}
+        },
+        {
+          line: 9,
+          column: 9,
+          endLine: 9,
+          endColumn: 10,
+          messageId: 'missingAccessorKeyword',
+          data: {decoratorName: 'property'}
+        },
+        {
+          line: 12,
+          column: 9,
+          endLine: 12,
+          endColumn: 10,
+          messageId: 'missingAccessorKeyword',
+          data: {decoratorName: 'property'}
+        },
+        {
+          line: 15,
+          column: 17,
+          endLine: 15,
+          endColumn: 18,
+          messageId: 'missingAccessorKeyword',
+          data: {decoratorName: 'state'}
+        }
+      ]
+    },
+    {
+      code: `class Foo extends LitElement {
+        @property()
+        readonly a = 1;
+
+        @query('#b')
+        declare b: HTMLElement;
+      }`,
+      output: null,
+      languageOptions: {
+        parser: tsParser
+      },
+      errors: [
+        {
+          line: 3,
+          column: 18,
+          endLine: 3,
+          endColumn: 19,
+          messageId: 'missingAccessorKeyword',
+          data: {decoratorName: 'property'}
+        },
+        {
+          line: 6,
+          column: 17,
+          endLine: 6,
+          endColumn: 18,
+          messageId: 'missingAccessorKeyword',
+          data: {decoratorName: 'query'}
+        }
+      ]
     }
   ]
 });

@@ -14,6 +14,10 @@ This rule enforces adding an `accessor` keyword to class properties when needed.
 It also provides an autofix to add the `accessor` keyword and can be used to migrate
 a project to lit 3 and standard decorators.
 
+In TypeScript, accessors can't be optional, so `foo?: string` is fixed to
+`accessor foo: string | undefined`. Properties which are `readonly` or `declare`
+are reported without an autofix, as they can't be accessors.
+
 The following patterns are considered as errors:
 
 ```ts
