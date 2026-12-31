@@ -291,7 +291,7 @@ export class TemplateAnalyzer {
       }
 
       if (expr) {
-        const placeholder = getExpressionPlaceholder(this._node, quasi);
+        const placeholder = getExpressionPlaceholder(this._node, quasi, source);
         const oldOffset = currentOffset;
 
         // If there's an expression, increment the offset by its placeholder's

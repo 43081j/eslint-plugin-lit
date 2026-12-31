@@ -5,6 +5,7 @@
 
 import {Rule} from 'eslint';
 import * as ESTree from 'estree';
+import {getStaticTagName} from '../util.js';
 
 //------------------------------------------------------------------------------
 // Rule Definition
@@ -70,6 +71,9 @@ export const rule: Rule.RuleModule = {
             const prev = node.quasi.quasis[i];
             const next = node.quasi.quasis[i + 1];
             if (tagPattern.test(prev.value.raw)) {
+              if (getStaticTagName(node, i, context.sourceCode)) {
+                continue;
+              }
               context.report({
                 node: expr,
                 messageId: 'noBindingTagName'

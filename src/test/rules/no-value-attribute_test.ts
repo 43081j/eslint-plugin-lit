@@ -25,6 +25,12 @@ const ruleTester = new RuleTester({
 
 ruleTester.run('no-value-attribute', rule, {
   valid: [
+    'import {html, literal} from "lit/static-html.js";' +
+      'const attr = literal`value`; html`<input ${attr}=${val}>`',
+    'import {html, literal} from "lit/static-html.js";' +
+      'const attr = literal`value`; html`<input </${attr}=${val}>`',
+    'import {html, literal} from "lit/static-html.js";' +
+      'const attr = literal`val`; html`<input </${attr}ue=${val}>`',
     'html`<x-foo val=5></x-foo>`',
     'html`<x-foo value=5></x-foo>`',
     'html`<x-foo value=${5}></x-foo>`',
@@ -34,6 +40,15 @@ ruleTester.run('no-value-attribute', rule, {
   ],
 
   invalid: [
+    {
+      code:
+        'import {html, literal} from "lit/static-html.js";' +
+        'const tag = literal`input`; html`<${tag} value=${val}>`',
+      output:
+        'import {html, literal} from "lit/static-html.js";' +
+        'const tag = literal`input`; html`<${tag} .value=${val}>`',
+      errors: [{messageId: 'preferProperty'}]
+    },
     {
       code: 'html`<input value=${val} />`',
       output: 'html`<input .value=${val} />`',

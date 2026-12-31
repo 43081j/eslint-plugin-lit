@@ -25,6 +25,11 @@ const ruleTester = new RuleTester({
 
 ruleTester.run('no-invalid-html', rule, {
   valid: [
+    'import {html, literal} from "lit/static-html.js";' +
+      'const tag = literal`header`;' +
+      'html`<${tag} class="classes">Content</${tag}>`',
+    'import {html, literal} from "lit/static-html.js";' +
+      'html`<${literal`input`} value=${value} />`',
     // Duplicate attrs rule handles this
     'html`<x-foo bar bar></x-foo>`',
     'html`foo bar`',
@@ -37,6 +42,21 @@ ruleTester.run('no-invalid-html', rule, {
   ],
 
   invalid: [
+    {
+      code: [
+        'import {html, literal} from "lit/static-html.js";',
+        'const longTagName = literal`p`;',
+        'html`<${longTagName}>ok</${longTagName}><invalid />`'
+      ].join('\n'),
+      errors: [
+        {
+          messageId: 'parseError',
+          data: {err: 'non-void-html-element-start-tag-with-trailing-solidus'},
+          line: 3,
+          column: 41
+        }
+      ]
+    },
     {
       code: 'html`<x-foo />`',
       errors: [
