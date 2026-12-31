@@ -402,7 +402,7 @@ export function hasLitPropertyDecorator(node: ESTree.Node): boolean {
 
 // Resolve the reference itself so TypeScript type names do not hide values.
 function valueDefinition(id: ESTree.Identifier, source: SourceCode) {
-  const ref = source.getScope(id)?.references.find((r) => r.identifier === id);
+  const ref = source.getScope(id).references.find((r) => r.identifier === id);
   const defs = ref?.resolved?.defs.filter(
     (d) => !('isVariableDefinition' in d) || d.isVariableDefinition
   );
@@ -440,18 +440,32 @@ export function getStaticTagName(
   index: number,
   source: SourceCode
 ): string | undefined {
-  const {quasis, expressions} = node.quasi;
-  let value = expressions[index];
+  const {quasis} = node.quasi;
   const next = quasis[index + 1];
   if (
-    !value ||
     !next ||
     !/<\/?$/.test(quasis[index].value.raw) ||
     // Avoid exposing all or part of an attribute name to autofixes when
     // the HTML parser recovers from a malformed tag.
-    /^[^\s/>]*\s*=/.test(next.value.raw) ||
+    /^[^\s/>]*\s*=/.test(next.value.raw)
+  ) {
+    return;
+  }
+
+  const name = getStaticLiteral(node, index, source);
+  return name && /^[a-zA-Z][\w.:-]*$/.test(name) ? name : undefined;
+}
+
+/** Resolve a direct or const-bound literal in a static HTML template. */
+export function getStaticLiteral(
+  node: ESTree.TaggedTemplateExpression,
+  index: number,
+  source: SourceCode
+): string | undefined {
+  let value = node.quasi.expressions[index];
+  if (
+    !value ||
     !source?.scopeManager ||
-    typeof source.getScope !== 'function' ||
     !isStaticImport(node.tag, 'html', source)
   ) {
     return;
@@ -478,8 +492,7 @@ export function getStaticTagName(
     return;
   }
 
-  const name = value.quasi.quasis[0].value.cooked;
-  return name && /^[a-zA-Z][\w.:-]*$/.test(name) ? name : undefined;
+  return value.quasi.quasis[0].value.cooked ?? undefined;
 }
 
 /**
@@ -518,7 +531,15 @@ export function getExpressionPlaceholder(
  * @return {boolean}
  */
 export function isExpressionPlaceholder(value: string): boolean {
-  return /^\{\{__Q:\d+__\}\}$/.test(value);
+  return getExpressionIndex(value) !== undefined;
+}
+
+const expressionPlaceholderRegex = /^\{\{__Q:(\d+)__\}\}$/;
+
+/** Return the expression index encoded in a placeholder. */
+export function getExpressionIndex(value: string): number | undefined {
+  const match = expressionPlaceholderRegex.exec(value);
+  return match ? Number(match[1]) : undefined;
 }
 
 /**
