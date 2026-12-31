@@ -499,18 +499,16 @@ export function getStaticLiteral(
  * Generates a placeholder string for a given quasi
  *
  * @param {ESTree.TaggedTemplateExpression} node Root node
- * @param {ESTree.TemplateElement} quasi Quasi to generate placeholder
- * for
+ * @param {number} i Index of the expression
  * @param {SourceCode} source ESLint source code object
  * @return {string}
  */
 export function getExpressionPlaceholder(
   node: ESTree.TaggedTemplateExpression,
-  quasi: ESTree.TemplateElement,
-  source?: SourceCode
+  i: number,
+  source: SourceCode
 ): string {
-  const i = node.quasi.quasis.indexOf(quasi);
-  const name = source && getStaticTagName(node, i, source);
+  const name = getStaticTagName(node, i, source);
   if (name) {
     return name;
   }
@@ -518,7 +516,7 @@ export function getExpressionPlaceholder(
   // Just a rough guess at if this might be an attribute binding or not
   const possibleAttr = /\s[^\s/>"'=]+=$/;
 
-  if (possibleAttr.test(quasi.value.raw)) {
+  if (possibleAttr.test(node.quasi.quasis[i].value.raw)) {
     return `"{{__Q:${i}__}}"`;
   }
   return `{{__Q:${i}__}}`;
@@ -563,31 +561,6 @@ export function getQuasiText(
     quasi.range[0] + 1,
     quasi.range[1] - (quasi.tail ? 1 : 2)
   );
-}
-
-/**
- * Converts a template expression into HTML
- *
- * @param {ESTree.TaggedTemplateExpression} node Node to convert
- * @param {SourceCode} source ESLint source code object
- * @return {string}
- */
-export function templateExpressionToHtml(
-  node: ESTree.TaggedTemplateExpression,
-  source: SourceCode
-): string {
-  let html = '';
-
-  for (let i = 0; i < node.quasi.quasis.length; i++) {
-    const quasi = node.quasi.quasis[i];
-    const expr = node.quasi.expressions[i];
-    html += getQuasiText(quasi, source);
-    if (expr) {
-      html += getExpressionPlaceholder(node, quasi, source);
-    }
-  }
-
-  return html;
 }
 
 /**
