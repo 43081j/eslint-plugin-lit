@@ -6,7 +6,7 @@
 import {Rule} from 'eslint';
 import * as ESTree from 'estree';
 import {TemplateAnalyzer} from '../template-analyzer.js';
-import {isExpressionPlaceholder} from '../util.js';
+import {getExpressionIndex, getStaticLiteral} from '../util.js';
 
 //------------------------------------------------------------------------------
 // Rule Definition
@@ -56,9 +56,16 @@ export const rule: Rule.RuleModule = {
             enterElement: (element): void => {
               if (
                 warnedTags.includes(element.tagName) &&
-                'value' in element.attribs &&
-                isExpressionPlaceholder(element.attribs['value'])
+                'value' in element.attribs
               ) {
+                const index = getExpressionIndex(element.attribs['value']);
+                if (
+                  index === undefined ||
+                  getStaticLiteral(node, index, source) !== undefined
+                ) {
+                  return;
+                }
+
                 const loc = analyzer.getLocationForAttribute(
                   element,
                   'value',

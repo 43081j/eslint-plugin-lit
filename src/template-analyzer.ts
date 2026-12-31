@@ -6,7 +6,6 @@ import {
   type Htmlparser2TreeAdapterMap
 } from 'parse5-htmlparser2-tree-adapter';
 import {
-  templateExpressionToHtml,
   getExpressionPlaceholder,
   getQuasiText,
   type Parse5Node,
@@ -66,6 +65,7 @@ export class TemplateAnalyzer {
   public source: string = '';
   protected _node: ESTree.TaggedTemplateExpression;
   protected _ast: Parse5DocumentFragment;
+  private readonly _placeholderLengths: number[] = [];
 
   /**
    * Create an analyzer instance for a given node
@@ -98,7 +98,15 @@ export class TemplateAnalyzer {
   ) {
     this._node = node;
 
-    this.source = templateExpressionToHtml(node, source);
+    const {quasis, expressions} = node.quasi;
+    for (let i = 0; i < quasis.length; i++) {
+      this.source += getQuasiText(quasis[i], source);
+      if (expressions[i]) {
+        const placeholder = getExpressionPlaceholder(node, i, source);
+        this.source += placeholder;
+        this._placeholderLengths[i] = placeholder.length;
+      }
+    }
 
     const opts: ParserOptionsWithError = {
       treeAdapter: treeAdapter,
@@ -291,12 +299,12 @@ export class TemplateAnalyzer {
       }
 
       if (expr) {
-        const placeholder = getExpressionPlaceholder(this._node, quasi);
+        const placeholderLength = this._placeholderLengths[i];
         const oldOffset = currentOffset;
 
         // If there's an expression, increment the offset by its placeholder's
         // length (e.g. ${v} may actually be {{__Q:0__}} in HTML)
-        currentOffset += placeholder.length;
+        currentOffset += placeholderLength;
 
         // If the offset fits inside the placeholder range, there's nothing
         // smart we can do, so return the expression's location
@@ -321,7 +329,7 @@ export class TemplateAnalyzer {
         // expression's own [start, end].
         const exprEnd = nextQuasi?.range?.[0] ?? expr.range[1];
         const exprStart = quasi.range[1];
-        endCorrection -= placeholder.length;
+        endCorrection -= placeholderLength;
         endCorrection += exprEnd - exprStart + 3;
       }
     }
