@@ -6,8 +6,8 @@ import {
   type Htmlparser2TreeAdapterMap
 } from 'parse5-htmlparser2-tree-adapter';
 import {
-  templateExpressionToHtml,
   getExpressionPlaceholder,
+  getQuasiText,
   type Parse5Node,
   type Parse5Document,
   type Parse5DocumentFragment,
@@ -56,18 +56,34 @@ const unmatchedEndTag = parse5.ErrorCodes.endTagWithoutMatchingOpenElement;
 const tagNamePlaceholder = /\{\{__q:\d+__\}\}/;
 
 class TemplateParser extends parse5.Parser<Htmlparser2TreeAdapterMap> {
+  // parse5 keeps body and html on the stack after their closing tags.
+  // Recovery can also process the same token more than once.
+  private readonly documentEnds = new Map<
+    parse5.html.TAG_ID,
+    parse5.Token.TagToken
+  >();
+
   public override onEndTag(token: parse5.Token.TagToken): void {
     // parse5 recovers from stray end tags without reporting every case. Check
     // its stack before recovery, which may insert an element for the tag.
-    const optionalDocumentStart =
-      !this.fragmentContext &&
-      (token.tagID === parse5.html.TAG_ID.HTML ||
-        token.tagID === parse5.html.TAG_ID.HEAD ||
-        token.tagID === parse5.html.TAG_ID.BODY);
+    if (this.currentNotInHTML || tagNamePlaceholder.test(token.tagName)) {
+      super.onEndTag(token);
+      return;
+    }
+    const {HTML, HEAD, BODY} = parse5.html.TAG_ID;
     if (
-      !this.currentNotInHTML &&
-      !optionalDocumentStart &&
-      !tagNamePlaceholder.test(token.tagName)
+      !this.fragmentContext &&
+      (token.tagID === HTML || token.tagID === BODY)
+    ) {
+      const previous = this.documentEnds.get(token.tagID);
+      if (previous && previous !== token) {
+        this._err(token, unmatchedEndTag);
+      }
+      this.documentEnds.set(token.tagID, token);
+    } else if (
+      this.fragmentContext ||
+      token.tagID !== HEAD ||
+      this.headElement
     ) {
       const index = this.openElements.indexOfTopmostByName(
         parse5.html.NS.HTML,
@@ -120,19 +136,22 @@ export class TemplateAnalyzer {
   public source: string = '';
   protected _node: ESTree.TaggedTemplateExpression;
   protected _ast: Parse5DocumentFragment;
+  private readonly _placeholderLengths: number[] = [];
 
   /**
    * Create an analyzer instance for a given node
    *
    * @param {ESTree.TaggedTemplateExpression} node Node to use
+   * @param {SourceCode} source Source code from ESLint
    * @return {!TemplateAnalyzer}
    */
   public static create(
-    node: ESTree.TaggedTemplateExpression
+    node: ESTree.TaggedTemplateExpression,
+    source: SourceCode
   ): TemplateAnalyzer {
     let cached = analyzerCache.get(node);
     if (!cached) {
-      cached = new TemplateAnalyzer(node);
+      cached = new TemplateAnalyzer(node, source);
       analyzerCache.set(node, cached);
     }
     return cached;
@@ -142,11 +161,23 @@ export class TemplateAnalyzer {
    * Constructor
    *
    * @param {ESTree.TaggedTemplateExpression} node Node to analyze
+   * @param {SourceCode} source Source code from ESLint
    */
-  public constructor(node: ESTree.TaggedTemplateExpression) {
+  public constructor(
+    node: ESTree.TaggedTemplateExpression,
+    source: SourceCode
+  ) {
     this._node = node;
 
-    this.source = templateExpressionToHtml(node);
+    const {quasis, expressions} = node.quasi;
+    for (let i = 0; i < quasis.length; i++) {
+      this.source += getQuasiText(quasis[i], source);
+      if (expressions[i]) {
+        const placeholder = getExpressionPlaceholder(node, i, source);
+        this.source += placeholder;
+        this._placeholderLengths[i] = placeholder.length;
+      }
+    }
 
     const unmatchedEndTagOffsets = new Set<number>();
     const opts: ParserOptionsWithError = {
@@ -325,7 +356,7 @@ export class TemplateAnalyzer {
       const expr = this._node.quasi.expressions[i];
       const nextQuasi = this._node.quasi.quasis[i + 1];
 
-      currentOffset += quasi.value.raw.length;
+      currentOffset += getQuasiText(quasi, source).length;
 
       // If we haven't already found the quasi containing the start offset
       // and this quasi ends after it, set the start offset's correction
@@ -335,9 +366,12 @@ export class TemplateAnalyzer {
         startCorrected = true;
       }
 
-      // If the location ends before this point, it must fit entirely in
-      // this quasi and the quasis before it, so we don't care about the rest
-      if (loc.endOffset < currentOffset) {
+      // The end is exclusive. A token just before an expression still
+      // belongs to the quasi, but a point at the boundary can be in the expression.
+      if (
+        loc.endOffset < currentOffset ||
+        (loc.endOffset === currentOffset && loc.startOffset < currentOffset)
+      ) {
         break;
       }
 
@@ -348,12 +382,12 @@ export class TemplateAnalyzer {
       }
 
       if (expr) {
-        const placeholder = getExpressionPlaceholder(this._node, quasi);
+        const placeholderLength = this._placeholderLengths[i];
         const oldOffset = currentOffset;
 
         // If there's an expression, increment the offset by its placeholder's
         // length (e.g. ${v} may actually be {{__Q:0__}} in HTML)
-        currentOffset += placeholder.length;
+        currentOffset += placeholderLength;
 
         // If the offset fits inside the placeholder range, there's nothing
         // smart we can do, so return the expression's location
@@ -378,7 +412,7 @@ export class TemplateAnalyzer {
         // expression's own [start, end].
         const exprEnd = nextQuasi?.range?.[0] ?? expr.range[1];
         const exprStart = quasi.range[1];
-        endCorrection -= placeholder.length;
+        endCorrection -= placeholderLength;
         endCorrection += exprEnd - exprStart + 3;
       }
     }

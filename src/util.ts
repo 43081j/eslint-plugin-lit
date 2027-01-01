@@ -1,5 +1,5 @@
 import * as ESTree from 'estree';
-import {Rule, Scope} from 'eslint';
+import {Rule, Scope, SourceCode} from 'eslint';
 import {type Htmlparser2TreeAdapterMap} from 'parse5-htmlparser2-tree-adapter';
 
 export type Parse5Node = Htmlparser2TreeAdapterMap['node'];
@@ -400,23 +400,123 @@ export function hasLitPropertyDecorator(node: ESTree.Node): boolean {
   return false;
 }
 
+// Resolve the reference itself so TypeScript type names do not hide values.
+function valueDefinition(id: ESTree.Identifier, source: SourceCode) {
+  const ref = source.getScope(id).references.find((r) => r.identifier === id);
+  const defs = ref?.resolved?.defs.filter(
+    (d) => !('isVariableDefinition' in d) || d.isVariableDefinition
+  );
+  return defs?.length === 1 ? defs[0] : undefined;
+}
+
+function isStaticImport(
+  node: ESTree.Expression,
+  name: string,
+  source: SourceCode
+): boolean {
+  if (node.type !== 'Identifier') {
+    return false;
+  }
+
+  const def = valueDefinition(node, source);
+  return (
+    def?.type === 'ImportBinding' &&
+    def.node.type === 'ImportSpecifier' &&
+    def.node.imported.type === 'Identifier' &&
+    def.node.imported.name === name &&
+    !('importKind' in def.node && def.node.importKind === 'type') &&
+    !('importKind' in def.parent && def.parent.importKind === 'type') &&
+    (def.parent.source.value === 'lit/static-html.js' ||
+      def.parent.source.value === 'lit-html/static.js')
+  );
+}
+
+/**
+ * Lit folds static literals into the template before parsing the HTML.
+ * Only resolve tag names we can prove are static without type information.
+ */
+export function getStaticTagName(
+  node: ESTree.TaggedTemplateExpression,
+  index: number,
+  source: SourceCode
+): string | undefined {
+  const {quasis} = node.quasi;
+  const next = quasis[index + 1];
+  if (
+    !next ||
+    !/<\/?$/.test(quasis[index].value.raw) ||
+    // Avoid exposing all or part of an attribute name to autofixes when
+    // the HTML parser recovers from a malformed tag.
+    /^[^\s/>]*\s*=/.test(next.value.raw)
+  ) {
+    return;
+  }
+
+  const name = getStaticLiteral(node, index, source);
+  return name && /^[a-zA-Z][\w.:-]*$/.test(name) ? name : undefined;
+}
+
+/** Resolve a direct or const-bound literal in a static HTML template. */
+export function getStaticLiteral(
+  node: ESTree.TaggedTemplateExpression,
+  index: number,
+  source: SourceCode
+): string | undefined {
+  let value = node.quasi.expressions[index];
+  if (
+    !value ||
+    !source?.scopeManager ||
+    !isStaticImport(node.tag, 'html', source)
+  ) {
+    return;
+  }
+
+  if (value.type === 'Identifier') {
+    const def = valueDefinition(value, source);
+    if (
+      def?.type !== 'Variable' ||
+      def.parent.kind !== 'const' ||
+      def.node.id.type !== 'Identifier' ||
+      !def.node.init
+    ) {
+      return;
+    }
+    value = def.node.init;
+  }
+
+  if (
+    value.type !== 'TaggedTemplateExpression' ||
+    value.quasi.expressions.length ||
+    !isStaticImport(value.tag, 'literal', source)
+  ) {
+    return;
+  }
+
+  return value.quasi.quasis[0].value.cooked ?? undefined;
+}
+
 /**
  * Generates a placeholder string for a given quasi
  *
  * @param {ESTree.TaggedTemplateExpression} node Root node
- * @param {ESTree.TemplateElement} quasi Quasi to generate placeholder
- * for
+ * @param {number} i Index of the expression
+ * @param {SourceCode} source ESLint source code object
  * @return {string}
  */
 export function getExpressionPlaceholder(
   node: ESTree.TaggedTemplateExpression,
-  quasi: ESTree.TemplateElement
+  i: number,
+  source: SourceCode
 ): string {
-  const i = node.quasi.quasis.indexOf(quasi);
+  const name = getStaticTagName(node, i, source);
+  if (name) {
+    return name;
+  }
+
   // Just a rough guess at if this might be an attribute binding or not
   const possibleAttr = /\s[^\s/>"'=]+=$/;
 
-  if (possibleAttr.test(quasi.value.raw)) {
+  if (possibleAttr.test(node.quasi.quasis[i].value.raw)) {
     return `"{{__Q:${i}__}}"`;
   }
   return `{{__Q:${i}__}}`;
@@ -429,30 +529,38 @@ export function getExpressionPlaceholder(
  * @return {boolean}
  */
 export function isExpressionPlaceholder(value: string): boolean {
-  return /^\{\{__Q:\d+__\}\}$/.test(value);
+  return getExpressionIndex(value) !== undefined;
+}
+
+const expressionPlaceholderRegex = /^\{\{__Q:(\d+)__\}\}$/;
+
+/** Return the expression index encoded in a placeholder. */
+export function getExpressionIndex(value: string): number | undefined {
+  const match = expressionPlaceholderRegex.exec(value);
+  return match ? Number(match[1]) : undefined;
 }
 
 /**
- * Converts a template expression into HTML
+ * Retrieves the source text of a quasi accounting for backticks and parens.
+ * Uses `source.text` rather than `quasi.value.raw` to preserve CRLF
  *
- * @param {ESTree.TaggedTemplateExpression} node Node to convert
+ * @param {ESTree.TemplateElement} quasi Quasi to retrieve text of
+ * @param {SourceCode} source ESLint source code object
  * @return {string}
  */
-export function templateExpressionToHtml(
-  node: ESTree.TaggedTemplateExpression
+export function getQuasiText(
+  quasi: ESTree.TemplateElement,
+  source: SourceCode
 ): string {
-  let html = '';
-
-  for (let i = 0; i < node.quasi.quasis.length; i++) {
-    const quasi = node.quasi.quasis[i];
-    const expr = node.quasi.expressions[i];
-    html += quasi.value.raw;
-    if (expr) {
-      html += getExpressionPlaceholder(node, quasi);
-    }
+  if (!quasi.range) {
+    return quasi.value.raw;
   }
 
-  return html;
+  // Skip the leading "`" or "}", and the trailing "`" or "${"
+  return source.text.slice(
+    quasi.range[0] + 1,
+    quasi.range[1] - (quasi.tail ? 1 : 2)
+  );
 }
 
 /**

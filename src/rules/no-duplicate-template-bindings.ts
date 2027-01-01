@@ -42,7 +42,7 @@ export const rule: Rule.RuleModule = {
           node.tag.type === 'Identifier' &&
           node.tag.name === 'html'
         ) {
-          const analyzer = TemplateAnalyzer.create(node);
+          const analyzer = TemplateAnalyzer.create(node, source);
           const dupeErrors = analyzer.errors.filter(
             (err): boolean => err.code === 'duplicate-attribute'
           );

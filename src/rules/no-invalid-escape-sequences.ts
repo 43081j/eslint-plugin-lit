@@ -5,6 +5,7 @@
 
 import {Rule} from 'eslint';
 import * as ESTree from 'estree';
+import {getQuasiText} from '../util.js';
 
 //------------------------------------------------------------------------------
 // Rule Definition
@@ -39,7 +40,9 @@ export const rule: Rule.RuleModule = {
         ) {
           for (const quasi of node.quasi.quasis) {
             if (quasi.range) {
-              const results = quasi.value.raw.matchAll(escapePattern);
+              const results = getQuasiText(quasi, source).matchAll(
+                escapePattern
+              );
 
               for (const match of results) {
                 if (match.index !== undefined) {

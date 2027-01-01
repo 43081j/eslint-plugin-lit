@@ -25,6 +25,11 @@ const ruleTester = new RuleTester({
 
 ruleTester.run('no-invalid-html', rule, {
   valid: [
+    'import {html, literal} from "lit/static-html.js";' +
+      'const tag = literal`header`;' +
+      'html`<${tag} class="classes">Content</${tag}>`',
+    'import {html, literal} from "lit/static-html.js";' +
+      'html`<${literal`input`} value=${value} />`',
     // Duplicate attrs rule handles this
     'html`<x-foo bar bar></x-foo>`',
     'html`foo bar`',
@@ -48,6 +53,54 @@ ruleTester.run('no-invalid-html', rule, {
   ],
 
   invalid: [
+    {
+      code: 'html`<!doctype html><html><head></head><body></head></body></html>`',
+      errors: [
+        {
+          messageId: 'parseError',
+          data: {err: 'end-tag-without-matching-open-element'},
+          line: 1,
+          column: 46,
+          endColumn: 53
+        }
+      ]
+    },
+    {
+      code: 'html`<!doctype html><html><body></body></body></html>`',
+      errors: [
+        {
+          messageId: 'parseError',
+          data: {err: 'end-tag-without-matching-open-element'},
+          line: 1,
+          column: 40,
+          endColumn: 47
+        }
+      ]
+    },
+    {
+      code: 'html`<!doctype html><html></html></html>`',
+      errors: [
+        {
+          messageId: 'parseError',
+          data: {err: 'end-tag-without-matching-open-element'},
+          line: 1,
+          column: 34,
+          endColumn: 41
+        }
+      ]
+    },
+    {
+      code: 'html`</div>${foo}`',
+      errors: [
+        {
+          messageId: 'parseError',
+          data: {err: 'end-tag-without-matching-open-element'},
+          line: 1,
+          column: 6,
+          endColumn: 12
+        }
+      ]
+    },
     {
       code: 'html`\n  </div>\n`',
       errors: [
@@ -124,6 +177,21 @@ ruleTester.run('no-invalid-html', rule, {
           line: 1,
           column: 33,
           endColumn: 39
+        }
+      ]
+    },
+    {
+      code: [
+        'import {html, literal} from "lit/static-html.js";',
+        'const longTagName = literal`p`;',
+        'html`<${longTagName}>ok</${longTagName}><invalid />`'
+      ].join('\n'),
+      errors: [
+        {
+          messageId: 'parseError',
+          data: {err: 'non-void-html-element-start-tag-with-trailing-solidus'},
+          line: 3,
+          column: 41
         }
       ]
     },

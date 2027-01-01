@@ -29,6 +29,21 @@ html`<input .value="${foo}"/>`;
 In particular, note that you may escape an expression inside a comment
 by using the backslash (`\`) character.
 
+### Static expressions
+
+With `html` from `lit/static-html.js` or `lit-html/static.js`, a simple
+tag name can be a [static expression](https://lit.dev/docs/templates/expressions/#static-expressions).
+The rule recognizes a `literal` used directly or assigned to a local `const`.
+
+```ts
+import {html, literal} from 'lit/static-html.js';
+
+const tag = literal`header`;
+html`<${tag} class="title">Hello</${tag}>`;
+```
+
+The rule cannot infer static values from properties or function calls.
+
 ## When Not To Use It
 
 If you don't care about potential parsing errors, then you will not
