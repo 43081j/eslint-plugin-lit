@@ -17,6 +17,7 @@ import {rule as ruleNoInvalidHtml} from './rules/no-invalid-html.js';
 import {rule as ruleNoLegacyImports} from './rules/no-legacy-imports.js';
 import {rule as ruleNoLegacyTemplateSyntax} from './rules/no-legacy-template-syntax.js';
 import {rule as ruleNoNativeAttributes} from './rules/no-native-attributes.js';
+import {rule as ruleNoNativeProperties} from './rules/no-native-properties.js';
 import {rule as ruleNoPrivateProperties} from './rules/no-private-properties.js';
 import {rule as ruleNoPropertyChangeUpdate} from './rules/no-property-change-update.js';
 import {rule as ruleNoTemplateArrow} from './rules/no-template-arrow.js';
@@ -49,6 +50,7 @@ export const rules: Record<string, Rule.RuleModule> = {
   'no-legacy-imports': ruleNoLegacyImports,
   'no-legacy-template-syntax': ruleNoLegacyTemplateSyntax,
   'no-native-attributes': ruleNoNativeAttributes,
+  'no-native-properties': ruleNoNativeProperties,
   'no-private-properties': ruleNoPrivateProperties,
   'no-property-change-update': ruleNoPropertyChangeUpdate,
   'no-template-arrow': ruleNoTemplateArrow,
