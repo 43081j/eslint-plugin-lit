@@ -51,6 +51,77 @@ type ParserOptionsWithError =
     onParseError?: (err: ParseError) => void;
   };
 
+const unmatchedEndTag = parse5.ErrorCodes.endTagWithoutMatchingOpenElement;
+// The tokenizer lowercases attribute and tag names, including placeholders.
+const tagNamePlaceholder = /\{\{__q:\d+__\}\}/;
+
+class TemplateParser extends parse5.Parser<Htmlparser2TreeAdapterMap> {
+  // parse5 keeps body and html on the stack after their closing tags.
+  // Recovery can also process the same token more than once.
+  private readonly documentEnds = new Map<
+    parse5.html.TAG_ID,
+    parse5.Token.TagToken
+  >();
+
+  public override onEndTag(token: parse5.Token.TagToken): void {
+    // parse5 recovers from stray end tags without reporting every case. Check
+    // its stack before recovery, which may insert an element for the tag.
+    if (this.currentNotInHTML || tagNamePlaceholder.test(token.tagName)) {
+      super.onEndTag(token);
+      return;
+    }
+    const {HTML, HEAD, BODY} = parse5.html.TAG_ID;
+    if (
+      !this.fragmentContext &&
+      (token.tagID === HTML || token.tagID === BODY)
+    ) {
+      const previous = this.documentEnds.get(token.tagID);
+      if (previous && previous !== token) {
+        this._err(token, unmatchedEndTag);
+      }
+      this.documentEnds.set(token.tagID, token);
+    } else if (
+      this.fragmentContext ||
+      token.tagID !== HEAD ||
+      this.headElement
+    ) {
+      const index = this.openElements.indexOfTopmostByName(
+        parse5.html.NS.HTML,
+        token.tagName
+      );
+      // The bottom of a fragment's stack is a synthetic <html> element.
+      const firstElement = this.fragmentContext ? 1 : 0;
+      if (
+        index < firstElement &&
+        !this.hasPossibleDynamicOpener(token.tagName)
+      ) {
+        this._err(token, unmatchedEndTag);
+      }
+    }
+    super.onEndTag(token);
+  }
+
+  private hasPossibleDynamicOpener(tagName: string): boolean {
+    const stack = this.openElements;
+    for (let i = stack.stackTop; i >= 0; i = stack.slotBelow(i)) {
+      const element = stack.items[i];
+      if (this.treeAdapter.isElementNode(element)) {
+        const parts = this.treeAdapter
+          .getTagName(element)
+          .split(tagNamePlaceholder);
+        if (
+          parts.length > 1 &&
+          tagName.startsWith(parts[0]) &&
+          tagName.endsWith(parts[parts.length - 1])
+        ) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+}
+
 const analyzerCache = new WeakMap<
   ESTree.TaggedTemplateExpression,
   TemplateAnalyzer
@@ -108,18 +179,27 @@ export class TemplateAnalyzer {
       }
     }
 
+    const unmatchedEndTagOffsets = new Set<number>();
     const opts: ParserOptionsWithError = {
       treeAdapter: treeAdapter,
       sourceCodeLocationInfo: true,
       onParseError: (err): void => {
+        if (err.code === unmatchedEndTag) {
+          if (unmatchedEndTagOffsets.has(err.startOffset)) {
+            return;
+          }
+          unmatchedEndTagOffsets.add(err.startOffset);
+        }
         (this.errors as ParseError[]).push(err);
       }
     };
 
     if (/<html/i.test(this.source)) {
-      this._ast = parse5.parse(this.source, opts);
+      this._ast = TemplateParser.parse(this.source, opts);
     } else {
-      this._ast = parse5.parseFragment(this.source, opts);
+      const parser = TemplateParser.getFragmentParser(null, opts);
+      parser.tokenizer.write(this.source, true);
+      this._ast = parser.getFragment();
     }
   }
 
@@ -286,9 +366,12 @@ export class TemplateAnalyzer {
         startCorrected = true;
       }
 
-      // If the location ends before this point, it must fit entirely in
-      // this quasi and the quasis before it, so we don't care about the rest
-      if (loc.endOffset < currentOffset) {
+      // The end is exclusive. A token just before an expression still
+      // belongs to the quasi, but a point at the boundary can be in the expression.
+      if (
+        loc.endOffset < currentOffset ||
+        (loc.endOffset === currentOffset && loc.startOffset < currentOffset)
+      ) {
         break;
       }
 
